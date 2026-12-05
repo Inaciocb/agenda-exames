@@ -67,6 +67,9 @@ cd backend && ./mvnw spring-boot:run # sobe a aplicação
 - Erros saem como `ProblemDetail` com mensagem em português. Erro do cliente nunca vira 500.
 - Todo critério de regra de negócio tem teste com o ID no `@DisplayName` (ex.: `"AG-03: ..."`).
 - Commits: Conventional Commits em português (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`).
+- Testes por camada: domínio com JUnit puro; services com Mockito e Clock fixo; controllers com @WebMvcTest + MockMvc, conferindo status HTTP e o ProblemDetail de cada categoria de erro.
+- Os 12 cenários do JSON do PDF viram um teste automático (CenariosDoEnunciadoTest: @SpringBootTest + MockMvc + @Transactional, para cada cenário partir da massa inicial), criado como última tarefa da feature 05.
+- Toda tarefa termina com ./mvnw test inteiro verde, não só os testes novos.
 
 ## Comandos manuais ainda disponíveis
 `/plano`, `/tarefas`, `/implementar`, `/revisar` e `/explicar` (em `.claude/commands/`) continuam disponíveis se o autor quiser rodar um passo isolado. `/explicar <arquivo>` é o mais útil para estudo.
