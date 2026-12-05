@@ -2,7 +2,7 @@
 
 Plano: [`plan.md`](plan.md). Branch: `feat/03-agendamentos`. Cada tarefa termina com `./mvnw test` inteiro verde e passa pelo revisor antes do commit.
 
-- [ ] **T1 - Categoria "regra de negócio" (422)**
+- [x] **T1 - Categoria "regra de negócio" (422)**
   - **Critérios:** base de AG-07 e AG-08 (plano 01, D2).
   - **Arquivos:** `comum/erro/RegraDeNegocioException`, handler no `TratadorDeErros` (título "Regra de negócio"), caso novo no `TratadorDeErrosTest`.
   - **Commit:** `feat: categoria de erro regra de negócio (422)`
