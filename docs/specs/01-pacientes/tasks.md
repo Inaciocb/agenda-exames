@@ -19,7 +19,7 @@ Cada tarefa termina com `cd backend && ./mvnw test` inteiro verde (o banco preci
     - `DataIntegrityViolationException` com `uk_paciente_cpf` ou `uk_sala_nome` dá 409 com a mensagem da spec. Com `ck_` desconhecida dá 400. Com nome nulo ou FK dá 409 genérico. O `detail` nunca contém o texto do banco.
   - **Commit:** `feat: tratamento de erros com ProblemDetail e Clock da clínica`
 
-- [ ] **T2 - CPF como objeto de domínio**
+- [x] **T2 - CPF como objeto de domínio**
   - **Critérios:** PAC-02 a PAC-06.
   - **Arquivos:** `paciente/Cpf.java`; `paciente/CpfTest.java` (JUnit puro, `@ParameterizedTest` para os formatos e as sequências repetidas).
   - **Commit:** `feat: validação e normalização de CPF`
