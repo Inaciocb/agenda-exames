@@ -45,10 +45,11 @@ Cada tarefa termina com `cd backend && ./mvnw test` inteiro verde (o banco preci
   - **Acréscimo aprovado pelo autor durante a T5:** o `SalaRepositoryTest` (`@DataJpaTest` contra o PostgreSQL de desenvolvimento, só leitura) cobre SAL-05 e SAL-06 na consulta `existeComNome` (D12). Entrou porque nenhum cenário do PDF exercita essa consulta JPQL escrita à mão, que de outro modo só seria testada com Mockito. Detalhes na tabela de componentes e nas R2 e R7 do plano.
   - **Commit:** `feat: cadastro de sala`
 
-- [ ] **T6 - Cadastro de tipo de exame**
+- [x] **T6 - Cadastro de tipo de exame**
   - **Critérios:** TEX-01 a TEX-04; MD-02 para a tabela `tipo_exame`.
   - **Arquivos:**
     - `tipoexame/`: `TipoExame`, `TipoExameRepository`, `TipoExameService`, `NovoTipoExameRequest`, `TipoExameResponse`, `TipoExameMapper` e `TipoExameController`;
     - `application.yml`: `spring.jackson.deserialization.accept-float-as-int: false` (D6), testado aqui com `duracaoMinutos: 1.5` → 400;
     - testes: `TipoExameServiceTest` e `TipoExameControllerTest`.
+  - **Acréscimo por achado do revisor:** o `TratadorDeErros` passou a indicar o campo também quando o número passa do limite do `int` (`JsonMappingException` com caminho, e não só `MismatchedInputException`), com teste no `TratadorDeErrosTest`. O plano registra o ajuste na D3 e o risco R9 (inteiro como texto).
   - **Commit:** `feat: cadastro de tipo de exame`
