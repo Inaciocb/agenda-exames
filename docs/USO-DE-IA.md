@@ -62,6 +62,13 @@ Claude (Anthropic), usado como par de programação.
 - **O que decidi:** aprovei as duas sugestões e as specs 01 e 02 foram atualizadas.
 - **Por quê:** sem o limite, um texto longo chegaria ao banco e viraria erro interno, e não uma resposta clara. Sem a conversão para `null`, um e-mail vazio voltaria como `""`, e não como `null`.
 
+### D-008: CI no GitHub Actions e verificação dos requisitos do enunciado
+- **Contexto:** os testes e o `scripts/testar-banco.sh` só rodavam quando alguém lembrava de rodá-los, e algumas regras não são conferidas por nenhum teste JUnit: requisitos técnicos do PDF (`ddl-auto`, Flyway, dependências, seções do README) e a stack fixada pela constituição §12 (Java 21, Spring Boot 3.5.16, PostgreSQL 17, portanto sem H2).
+- **O que pedi:** um workflow com dois jobs em paralelo (testes contra um PostgreSQL igual ao do `docker-compose.yml`; conferência dos requisitos) e um script que confere esses requisitos item por item.
+- **Sugestão da IA:** acrescentar à minha lista itens que o PDF pede e que faltavam: `generate-ddl`, Flyway não desligado, Mockito não excluído, Maven Wrapper, datasource PostgreSQL e a seção "o que faria com mais tempo" do README.
+- **O que decidi:** aprovei o plano (`docs/ci/plan.md`) com um limite de 45 minutos para a CI ficar verde. As seções do README que faltam são aviso, e não falha, até a última tarefa do projeto, que liga `README_ESTRITO=1`.
+- **Achado investigado:** o aviso de HTTP 401 do repositório `flyway-community-db-support` vem do pom pai do Flyway 11.7.2, que o Spring Boot gerencia, e não do nosso `pom.xml`. É só aviso (risco CR1 do plano da CI).
+
 ## Correções feitas nas sugestões da IA
 
 - **Nome de sala com espaços nas pontas (Spec 00, SAL-06):** o rascunho da V1 tinha o índice único da sala só em `lower(nome)`, então o banco aceitaria " Sala RX 1" ao lado de "Sala RX 1". A revisão no Claude Code apontou a falha. Correção: acrescentei `CHECK (nome = btrim(nome))` na tabela `sala`, mantendo o índice em `lower(nome)`. Assim o banco exige o nome já sem espaços; se a aplicação esquecer de removê-los, a gravação é recusada em vez de criar uma duplicata em silêncio.
