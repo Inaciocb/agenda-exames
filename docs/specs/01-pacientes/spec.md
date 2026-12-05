@@ -1,0 +1,60 @@
+# Spec 01: Pacientes
+
+## Objetivo
+Cadastrar e consultar os pacientes que serão agendados. O CPF identifica o paciente de forma única; por isso ele precisa ser válido e não pode se repetir, com ou sem máscara.
+
+## Rotas
+- `/pacientes`: cadastra paciente
+- `/pacientes/{id}`: busca paciente
+
+## Dados
+| Campo | Obrigatório | Regra |
+|---|---|---|
+| nome | sim | não pode ser vazio nem só espaços |
+| cpf | sim | válido, único, aceito com ou sem máscara, guardado só com números |
+| dataNascimento | sim | não pode estar no futuro |
+| telefone | não | texto livre |
+| email | não | se informado, precisa ter formato de e-mail |
+
+## Critérios de aceite
+
+**PAC-01 Cadastro válido**
+Dado o CPF `905.127.386-02`, quando cadastro "Elisa Martins Costa", nascida em 1990-05-05, telefone "(11) 90000-0005" e sem e-mail,
+então o paciente é criado e a resposta traz o id gerado, `cpf: "90512738602"` e `email: null`.
+
+**PAC-02 CPF é guardado só com números**
+Dado um CPF válido com máscara, quando cadastro, então ele é armazenado e devolvido sem pontos e hífen.
+
+**PAC-03 CPF com dígito verificador errado**
+Quando cadastro com CPF `529.982.247-26`, então recebo **dados inválidos** com a mensagem "CPF inválido".
+
+**PAC-04 CPF com todos os dígitos iguais**
+Quando cadastro com CPF `111.111.111-11` (ou qualquer sequência repetida), então recebo **dados inválidos**, mesmo que o cálculo dos dígitos "feche".
+
+**PAC-05 CPF com quantidade errada de dígitos**
+Quando cadastro com CPF de menos de 11 dígitos (ex.: `5299822472`) ou mais de 11, então recebo **dados inválidos**.
+
+**PAC-06 CPF com caracteres estranhos** [Decisão]
+Quando o CPF tiver qualquer caractere além de dígitos, `.` e `-` (ex.: `529a982247-25`), então recebo **dados inválidos**.
+*Motivo: "aceitar máscara" não deve significar "descartar qualquer coisa que não seja número", que aceitaria lixo.*
+
+**PAC-07 CPF repetido, com ou sem máscara**
+Dado que existe paciente com CPF `16899535009`, quando cadastro outro com `168.995.350-09`, então recebo **conflito** com a mensagem "Já existe paciente com este CPF".
+
+**PAC-08 Campos obrigatórios**
+Quando omito nome, CPF ou data de nascimento, então recebo **dados inválidos** indicando cada campo que faltou.
+
+**PAC-09 Nascimento no futuro**
+Quando a data de nascimento é posterior a hoje, então recebo **dados inválidos**. Nascimento hoje é aceito. [Decisão]
+
+**PAC-10 Campos opcionais**
+Quando omito telefone e e-mail, o cadastro é aceito e eles voltam como `null`. Quando informo um e-mail sem formato válido (ex.: `ana@`), recebo **dados inválidos**.
+
+**PAC-11 Buscar paciente existente**
+Dado o paciente 1, quando busco `/pacientes/1`, então recebo seus dados.
+
+**PAC-12 Buscar paciente inexistente**
+Quando busco um id que não existe, então recebo **não encontrado** com a mensagem "Paciente {id} não encontrado".
+
+## Fora de escopo
+Editar, excluir e listar pacientes. Validar formato de telefone.
