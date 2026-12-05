@@ -7,7 +7,7 @@ Plano: [`plan.md`](plan.md). Branch: `feat/03-agendamentos`. Cada tarefa termina
   - **Arquivos:** `comum/erro/RegraDeNegocioException`, handler no `TratadorDeErros` (título "Regra de negócio"), caso novo no `TratadorDeErrosTest`.
   - **Commit:** `feat: categoria de erro regra de negócio (422)`
 
-- [ ] **T2 - Entidade Agendamento e fábrica**
+- [x] **T2 - Entidade Agendamento e fábrica**
   - **Critérios:** AG-01 (fim e status), AG-07, AG-08; MD-02 para `agendamento`.
   - **Arquivos:** `agendamento/StatusAgendamento`, `agendamento/Agendamento`; teste `AgendamentoTest` (JUnit puro).
   - **Commit:** `feat: entidade de agendamento com cálculo do fim`
