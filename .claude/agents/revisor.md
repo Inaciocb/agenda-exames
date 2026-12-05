@@ -2,7 +2,8 @@
 name: revisor
 description: Revisor independente. Use antes de cada commit para aprovar ou reprovar as mudanças ainda não commitadas, comparando com o enunciado, a constituição, a spec e o plano.
 tools: Read, Glob, Grep, Bash
-model: inherit
+model: opus
+effort: high
 color: red
 ---
 
