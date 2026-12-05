@@ -56,13 +56,13 @@ O PDF deixa o método a critério do candidato. `POST` para criar e `GET` para b
 - `title`: "Dados inválidos", "Não encontrado", "Conflito". `detail`: a mensagem da spec ("CPF inválido", "Paciente 99 não encontrado", "Já existe paciente com este CPF").
 - Erros de validação de campos (PAC-08, SAL-04, TEX-02, TEX-03) trazem também a propriedade `campos`, com um item por campo: `[{"campo": "nome", "mensagem": "é obrigatório"}]`.
 - O `TratadorDeErros` sobrescreve métodos do `ResponseEntityExceptionHandler` para as mensagens do Spring saírem em português (§6):
-  - corpo ilegível (JSON malformado, data inválida, texto onde se espera número): 400;
+  - corpo ilegível (JSON malformado, data inválida, texto onde se espera número): 400. Quando o problema é o valor de um campo, o `detail` diz qual: "Valor inválido para o campo dataNascimento." (sem repetir o valor);
   - parâmetro de rota com tipo errado (`/pacientes/abc`): 400;
   - método não suportado (`GET /salas`): 405;
   - `Content-Type` não suportado: 415;
   - rota inexistente (`NoResourceFoundException`): 404.
-- **Rede de segurança 1:** qualquer outra exceção do Spring MVC passa pelo `handleExceptionInternal` sobrescrito. Ela mantém o status do Spring, mas troca o `detail` por uma mensagem genérica em português.
-  - Cuidado: as sobrescritas acima também terminam no `handleExceptionInternal`. Por isso ele **só troca o `detail` quando o corpo ainda é o padrão do Spring**, isto é, quando nenhuma sobrescrita montou a mensagem. Assim as mensagens específicas e os `campos` são preservados.
+- **Rede de segurança 1:** qualquer outra exceção do Spring MVC passa pelo `handleExceptionInternal` sobrescrito. Ela mantém o status do Spring, mas troca o `detail` por uma mensagem genérica em português. Se o status for 5xx, a exceção vai para o log, como na rede de segurança 2.
+  - Cuidado: as sobrescritas acima também terminam no `handleExceptionInternal`. Por isso ele **só troca o `detail` quando o corpo ainda é o padrão do Spring**, isto é, quando chega vazio (`body == null`) porque nenhuma sobrescrita montou a mensagem. Assim as mensagens específicas e os `campos` são preservados.
 - **Rede de segurança 2:** um `@ExceptionHandler(Exception.class)` responde `500` como `ProblemDetail`, com "Erro interno inesperado" e sem detalhe interno. A exceção vai para o log. Esse caminho é só para defeito da aplicação, nunca para erro do cliente.
 - **LGPD, na resposta:** nenhuma mensagem repete o CPF enviado. "CPF inválido" e "Já existe paciente com este CPF" bastam. O `detail` de erro de banco **nunca** usa a mensagem do PostgreSQL (D4).
 - **LGPD, no log:** em violação de unicidade, o PostgreSQL devolve "Key (cpf)=(...) already exists", e o Hibernate registra esse texto no log. A URL JDBC do `application.yml` ganha `logServerErrorDetail=false`. Com isso, o driver não inclui o detalhe do servidor, que traz o valor, nas exceções nem no log.
@@ -73,7 +73,7 @@ O PDF deixa o método a critério do candidato. `POST` para criar e `GET` para b
   - `uk_paciente_cpf`: 409, "Já existe paciente com este CPF";
   - `uk_sala_nome`: 409, "Já existe sala com este nome";
   - outra que começa com `ck_`: 400, "Os dados enviados violam uma regra de validação";
-  - qualquer outro caso (outra `uk_`/`ex_`, FK sem nome explícito como `agendamento_paciente_id_fkey`, nome nulo): 409, "A operação conflita com dados já existentes".
+  - qualquer outro caso (outra `uk_`/`ex_`, FK sem nome explícito como `agendamento_paciente_id_fkey`, nome nulo): 409, "A operação conflita com dados já existentes". Esse caso também pode esconder um defeito (o Hibernate devolve o nome da coluna numa violação de NOT NULL), então ele deixa um `log.warn` com o nome da constraint, nunca com os valores.
 - O `detail` sempre é um desses textos fixos, nunca a mensagem do banco. Nunca `500` (§6).
 - Alternativa: confiar só no banco, sem a consulta. Descartada porque a consulta deixa o caso comum explícito e testável com Mockito; o banco fica como garantia sob concorrência (§8).
 
@@ -161,5 +161,7 @@ O PDF deixa o método a critério do candidato. `POST` para criar e `GET` para b
   - `existsByCpf` é derivada pelo Spring Data, sem consulta escrita à mão. O caminho real contra o banco é coberto pelo `CenariosDoEnunciadoTest` (cenário "CPF já existente com máscara"), na última tarefa da feature 05.
   - `existeComNome` (D12) é JPQL escrito à mão. O Spring Data valida a sintaxe quando o contexto sobe, então o `AgendaExamesApplicationTests` pega erro de sintaxe. Se o Hibernate não aceitar `count(s) > 0` no `select`, a alternativa é `select case when count(s) > 0 then true else false end`.
   - Nenhum cenário do PDF cadastra sala repetida, então a comparação com `lower()` contra o banco real fica sem teste até a T2 do plano 00 (testes de integração).
-- **R3. Leitura do nome da constraint (D4).** Depende de o Hibernate preencher `ConstraintViolationException.getConstraintName()` com o nome do PostgreSQL. Isso funciona no Hibernate 6, mas o `TratadorDeErrosTest` monta a exceção à mão, então a integração real só é exercida pelo `CenariosDoEnunciadoTest`.
+- **R3. Leitura do nome da constraint (D4).** O Hibernate 6.6 tira o nome do texto da mensagem do PostgreSQL (`violates unique constraint "..."`). Conferido no banco real: com `logServerErrorDetail=false`, o nome continua na mensagem e o CPF sai. Dois riscos:
+  - o `TratadorDeErrosTest` monta a exceção à mão, então a integração real só é exercida pelo `CenariosDoEnunciadoTest`;
+  - a extração depende do texto em inglês. Se o `lc_messages` do servidor mudar para português, `uk_paciente_cpf` deixa de ser reconhecida e a resposta cai no 409 genérico. A imagem Docker do projeto usa o padrão, em inglês.
 - **R4. Limite de tamanho em dois lugares.** O `@Size` dos DTOs (D7) repete o tamanho das colunas da V1. Se uma coluna mudar numa migration nova, o `@Size` precisa mudar junto.

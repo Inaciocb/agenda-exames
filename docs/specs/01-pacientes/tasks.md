@@ -4,7 +4,7 @@ Plano: [`plan.md`](plan.md). Specs: [`01`](spec.md) e [`02`](../02-salas-tipos-e
 
 Cada tarefa termina com `cd backend && ./mvnw test` inteiro verde (o banco precisa estar no ar) e passa pelo revisor antes do commit.
 
-- [ ] **T1 - Infraestrutura comum: `Clock` e tratamento de erros**
+- [x] **T1 - Infraestrutura comum: `Clock` e tratamento de erros**
   - **Critérios:** §6 e §7 da constituição; D2, D3 e D4 do plano.
   - **Arquivos:**
     - `comum/ClockConfig.java`;

@@ -3,7 +3,9 @@ spring:
     name: agenda-exames
 
   datasource:
-    url: jdbc:postgresql://localhost:5433/agenda_exames
+    # logServerErrorDetail=false (LGPD, plano 01 D3): sem isso, o PostgreSQL devolve o valor que violou
+    # a regra (ex.: "Key (cpf)=(...) already exists") e o driver o coloca nas exceções e no log.
+    url: jdbc:postgresql://localhost:5433/agenda_exames?logServerErrorDetail=false
     username: agenda
     password: agenda
 
