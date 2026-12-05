@@ -93,7 +93,7 @@ jobs:
       - name: Baixar o código
         uses: actions/checkout@v7
 
-      # Seções do README que faltam são aviso (⚠️), não falha, até a última tarefa do projeto,
+      # Seções do README que faltam são aviso (⚠️), não falha, até a tarefa "README obrigatório" da feature 05,
       # que liga README_ESTRITO=1 aqui (decisão C4; docs/specs/05-agenda-do-dia/tasks.md).
       - name: Requisitos técnicos do PDF (scripts/verificar-requisitos.sh)
         run: ./scripts/verificar-requisitos.sh

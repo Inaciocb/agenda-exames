@@ -24,6 +24,12 @@ spring:
       - classpath:db/migration
       - classpath:db/seed
 
+  jackson:
+    deserialization:
+      # Sem isso, o Jackson converte "duracaoMinutos": 1.5 em 1 sem avisar. Desligado, vira 400 (TEX-02; plano 01, D6).
+      # O efeito é global: vale para todo campo inteiro de qualquer corpo JSON (ex.: os ids da spec 03).
+      accept-float-as-int: false
+
   mvc:
     problemdetails:
       # Erros do próprio Spring (JSON malformado, método não suportado...) também saem no formato RFC 9457.

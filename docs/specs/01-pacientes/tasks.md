@@ -19,12 +19,12 @@ Cada tarefa termina com `cd backend && ./mvnw test` inteiro verde (o banco preci
     - `DataIntegrityViolationException` com `uk_paciente_cpf` ou `uk_sala_nome` dá 409 com a mensagem da spec. Com `ck_` desconhecida dá 400. Com nome nulo ou FK dá 409 genérico. O `detail` nunca contém o texto do banco.
   - **Commit:** `feat: tratamento de erros com ProblemDetail e Clock da clínica`
 
-- [ ] **T2 - CPF como objeto de domínio**
+- [x] **T2 - CPF como objeto de domínio**
   - **Critérios:** PAC-02 a PAC-06.
   - **Arquivos:** `paciente/Cpf.java`; `paciente/CpfTest.java` (JUnit puro, `@ParameterizedTest` para os formatos e as sequências repetidas).
   - **Commit:** `feat: validação e normalização de CPF`
 
-- [ ] **T3 - Cadastro e busca de paciente: domínio, repository e service**
+- [x] **T3 - Cadastro e busca de paciente: domínio, repository e service**
   - **Critérios:** PAC-01, PAC-07, PAC-09, PAC-10 (opcionais em branco viram `null` no construtor compacto do `NovoPacienteRequest`, D8), PAC-11, PAC-12; MD-02 para a tabela `paciente` (D11).
   - **Arquivos:**
     - `paciente/`: `Paciente`, `PacienteRepository`, `PacienteService`, `NovoPacienteRequest`, `PacienteResponse` e `PacienteMapper`;
@@ -32,22 +32,24 @@ Cada tarefa termina com `cd backend && ./mvnw test` inteiro verde (o banco preci
   - **Como verificar:** além dos testes, o `AgendaExamesApplicationTests` continua verde. Agora ele confere de verdade as colunas de `paciente` com o `validate`.
   - **Commit:** `feat: cadastro e busca de paciente no service`
 
-- [ ] **T4 - Rotas de paciente**
+- [x] **T4 - Rotas de paciente**
   - **Critérios:** PAC-01, PAC-03, PAC-07, PAC-08, PAC-10 (inclusive `email: "  "` → 201 e `null`), PAC-11, PAC-12 e PAC-13 (limite aceito e limite+1 recusado, por campo). São as respostas HTTP de cada um.
   - **Arquivos:** `paciente/PacienteController.java`; `PacienteControllerTest` (`@WebMvcTest` + MockMvc, service mockado).
   - **Commit:** `feat: rotas POST /pacientes e GET /pacientes/{id}`
 
-- [ ] **T5 - Cadastro de sala**
+- [x] **T5 - Cadastro de sala**
   - **Critérios:** SAL-01 a SAL-07; MD-02 para a tabela `sala`.
   - **Arquivos:**
     - `sala/`: `Sala`, `SalaRepository` (`existeComNome` com `lower`, D12), `SalaService`, `NovaSalaRequest`, `SalaResponse`, `SalaMapper` e `SalaController`;
-    - testes: `SalaTest`, `SalaServiceTest` e `SalaControllerTest`.
+    - testes: `SalaTest`, `SalaServiceTest`, `SalaControllerTest` e `SalaRepositoryTest`.
+  - **Acréscimo aprovado pelo autor durante a T5:** o `SalaRepositoryTest` (`@DataJpaTest` contra o PostgreSQL de desenvolvimento, só leitura) cobre SAL-05 e SAL-06 na consulta `existeComNome` (D12). Entrou porque nenhum cenário do PDF exercita essa consulta JPQL escrita à mão, que de outro modo só seria testada com Mockito. Detalhes na tabela de componentes e nas R2 e R7 do plano.
   - **Commit:** `feat: cadastro de sala`
 
-- [ ] **T6 - Cadastro de tipo de exame**
+- [x] **T6 - Cadastro de tipo de exame**
   - **Critérios:** TEX-01 a TEX-04; MD-02 para a tabela `tipo_exame`.
   - **Arquivos:**
     - `tipoexame/`: `TipoExame`, `TipoExameRepository`, `TipoExameService`, `NovoTipoExameRequest`, `TipoExameResponse`, `TipoExameMapper` e `TipoExameController`;
     - `application.yml`: `spring.jackson.deserialization.accept-float-as-int: false` (D6), testado aqui com `duracaoMinutos: 1.5` → 400;
     - testes: `TipoExameServiceTest` e `TipoExameControllerTest`.
+  - **Acréscimo por achado do revisor:** o `TratadorDeErros` passou a indicar o campo também quando o número passa do limite do `int` (`JsonMappingException` com caminho, e não só `MismatchedInputException`), com teste no `TratadorDeErrosTest`. O plano registra o ajuste na D3 e o risco R9 (inteiro como texto).
   - **Commit:** `feat: cadastro de tipo de exame`
