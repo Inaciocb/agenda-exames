@@ -19,3 +19,9 @@ Thumbs.db
 
 # Variáveis locais
 .env
+
+# Enunciado do desafio: documento da empresa, não publicar
+docs/enunciado/
+
+# Aulas geradas pelo professor: material de estudo pessoal
+docs/aulas/
