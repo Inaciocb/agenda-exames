@@ -93,7 +93,7 @@ Não há `GET /agendamentos/{id}` no PDF; pelo mesmo motivo da sala (plano 01, R
 | AG-08 | fábrica `agendar` + `Clock` | `AgendamentoTest` (antes de agora e igual a agora), `AgendamentoServiceTest` (Clock fixo) |
 | AG-09 | service | `AgendamentoServiceTest` (os três), `AgendamentoControllerTest` (404) |
 | AG-10 | `NovoAgendamentoRequest` | `AgendamentoControllerTest` (cada campo ausente; `inicio` inválido) |
-| AG-11 | service + fábrica | `AgendamentoServiceTest` (uma requisição que viola duas regras para cada par vizinho da ordem) |
+| AG-11 | service + fábrica | uma requisição que viola duas regras para cada par vizinho da ordem: dados inválidos → não encontrado no `AgendamentoControllerTest`; paciente → sala → tipo (404), não encontrado → passado, sala inativa → conflito de sala e conflito de sala → conflito de paciente no `AgendamentoServiceTest`; passado → sala inativa no `AgendamentoTest` |
 | AG-12 | constraints da V1 + `TratadorDeErros` | `scripts/testar-banco.sh` (já cobre a corrida no banco); `AgendamentoConstraintTest` (`@DataJpaTest` real: gravar um conflito por fora do service vira `DataIntegrityViolationException` com o nome `ex_agendamento_*`); `TratadorDeErrosTest` (nome → 409) |
 | MD-02 | entidade | `AgendaExamesApplicationTests` (`validate` da tabela `agendamento`) |
 
