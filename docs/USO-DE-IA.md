@@ -47,6 +47,12 @@ Claude (Anthropic), usado como par de programação.
 - **O que decidi:** não descartar os rascunhos, mas tratá-los como implementação candidata e fazer o plano revisá-los critério a critério. As divergências viraram decisões no plano (D6, D7, D9) e nada é commitado antes do `/revisar`.
 - **Testes do banco:** JUnit 5 contra o PostgreSQL do docker compose, num banco `agenda_teste`, porque o PDF pede "teste de integração com o PostgreSQL local". Testcontainers foi considerado e descartado para não acrescentar dependência. O script bash sai quando os testes JUnit cobrirem os mesmos casos.
 
+### D-006: Testes JUnit do schema adiados por prazo
+- **Contexto:** o plano do modelo de dados (D7) previa testes de integração em JUnit 5 contra o PostgreSQL local, com bancos de teste próprios, `clean` + `migrate` e um teste de concorrência. Com o prazo de entrega no domingo, isso consumiria tempo que falta para as features com API.
+- **Sugestão da IA:** o desenho completo da D7, em nove tarefas, duas delas escritas por mim.
+- **O que decidi:** adiar os testes JUnit do schema para o fim do projeto, como diferencial. Até lá, o banco é verificado pelo `scripts/testar-banco.sh` (36 casos, inclusive concorrência), que passa a ser commitado. A D7 continua no plano como o desenho aprovado.
+- **Custo aceito:** a verificação do banco fica fora do `./mvnw test` e depende de rodar o script; MD-02, MD-05, MD-06, MD-07 e SEED-04 ficam sem verificação nenhuma até lá (plano, R13). A MD-02 só passa a ser conferida quando as entidades existirem, porque sem elas o `validate` do Hibernate não tem o que comparar.
+
 ## Correções feitas nas sugestões da IA
 
 - **Nome de sala com espaços nas pontas (Spec 00, SAL-06):** o rascunho da V1 tinha o índice único da sala só em `lower(nome)`, então o banco aceitaria " Sala RX 1" ao lado de "Sala RX 1". A revisão no Claude Code apontou a falha. Correção: acrescentei `CHECK (nome = btrim(nome))` na tabela `sala`, mantendo o índice em `lower(nome)`. Assim o banco exige o nome já sem espaços; se a aplicação esquecer de removê-los, a gravação é recusada em vez de criar uma duplicata em silêncio.

@@ -3,7 +3,7 @@
 Spec: [`spec.md`](spec.md). Depende de: constituição (§3, §4, §7, §8), Specs 01 a 06.
 
 ## Situação de partida
-Parte da implementação já existe e **ainda não foi commitada**. Ela foi escrita antes deste plano, o que inverte o fluxo SDD (constituição §2):
+Parte da implementação foi escrita **antes deste plano**, o que inverte o fluxo SDD (constituição §2). Ela é commitada logo depois do plano, como a T1 do `tasks.md`, depois de passar pelo revisor:
 - `backend/src/main/resources/db/migration/V1__criar_tabelas.sql`
 - `backend/src/main/resources/db/seed/V2__dados_iniciais.sql`
 - `backend/src/main/resources/application.yml` (alterado)
@@ -20,13 +20,14 @@ Este plano trata esses arquivos como **implementação candidata**: cada critér
 | `application.yml`: `ddl-auto: validate`, `open-in-view: false`, `flyway.locations` com as duas pastas | Configuração | Infra | Existe |
 | Tabela `paciente` | Tabela | Banco | Na V1 |
 | Tabela `sala` + índice único `uk_sala_nome` em `lower(nome)` | Tabela | Banco | Na V1 |
-| Constraint `ck_sala_nome_sem_espacos` (`CHECK (nome = btrim(nome))`) | Constraint | Banco | **A incluir na V1** (ainda não commitada; ver D9) |
+| Constraint `ck_sala_nome_sem_espacos` (`CHECK (nome = btrim(nome))`) | Constraint | Banco | Na V1 (D9) |
+| `scripts/testar-banco.sh` | Verificação do banco (provisória, R13) | Infra de teste | Existe |
 | Tabela `tipo_exame` | Tabela | Banco | Na V1 |
 | Tabela `agendamento` + `ex_agendamento_sala`, `ex_agendamento_paciente`, `idx_agendamento_inicio` | Tabela | Banco | Na V1 |
 | Extensão `btree_gist` | Extensão | Banco | Na V1 |
-| Testes de integração do schema (ver decisão D7) | Teste | Teste | **A criar** |
-| `docker/postgres/init/01-bancos-de-teste.sql` + montagem no `docker-compose.yml` (D7.1) | Infra de teste | Infra | **A criar** |
-| `src/test/resources/application-test.yml` e `BancoDeTesteConfig` (D7.2, D7.3) | Configuração de teste | Teste | **A criar** |
+| Testes de integração do schema (ver decisão D7) | Teste | Teste | **Adiado** (R13; T2) |
+| `docker/postgres/init/01-bancos-de-teste.sql` + montagem no `docker-compose.yml` (D7.1) | Infra de teste | Infra | **Adiado** (R13; T2) |
+| `src/test/resources/application-test.yml` e `BancoDeTesteConfig` (D7.2, D7.3) | Configuração de teste | Teste | **Adiado** (R13; T2) |
 
 Esta feature não tem endpoints, nem entidades, nem classes de produção (spec, "Escopo").
 
@@ -93,9 +94,11 @@ Não se aplicam: a feature não tem endpoints. Os códigos de cada categoria (da
 - A tabela `sala` ganha `CONSTRAINT ck_sala_nome_sem_espacos CHECK (nome = btrim(nome))`. O índice único `uk_sala_nome` continua em `lower(nome)`, **sem** `btrim`.
 - Motivo: a aplicação remove os espaços das pontas (SAL-06). Se algum dia esquecer, o banco recusa a gravação em vez de aceitar em silêncio uma sala duplicada (" Sala RX 1" ao lado de "Sala RX 1").
 - Alternativa descartada: `UNIQUE (lower(btrim(nome)))`. Ela impediria a duplicata, mas deixaria gravar o nome com espaços, escondendo o erro da aplicação em vez de expô-lo.
-- Como a V1 ainda **não foi commitada**, a constraint entra na própria V1 sem violar a §4. A massa (V2) já grava os nomes sem espaços.
+- Quando a D9 foi decidida, a V1 ainda não estava commitada, então a constraint entrou na própria V1 sem violar a §4. A massa (V2) já grava os nomes sem espaços.
 
 ## Rastreabilidade
+
+A coluna "Teste" traz os nomes dos testes JUnit da D7, que estão **adiados** (R13). Até eles existirem, a verificação de cada critério é a descrita na R13.
 
 | Critério | Componente | Teste (`@DisplayName`) |
 |---|---|---|
@@ -130,13 +133,26 @@ Não se aplicam: a feature não tem endpoints. Os códigos de cada categoria (da
 - **R3. SAL-06 também ignora os espaços nas pontas, e a MD-03 cita só maiúsculas/minúsculas.** O rascunho da V1 deixava o banco aceitar "Sala RX 1" e " Sala RX 1" como salas diferentes. **Resolvido (D9):** `CHECK (nome = btrim(nome))` na tabela `sala`, índice mantido em `lower(nome)`.
 - **R4. MD-07 ("não precisa percorrer a tabela inteira") não tem métrica.** Com 4 linhas o PostgreSQL escolhe o seq scan mesmo com índice, então um teste com `EXPLAIN` seria frágil. **Resolvido:** o teste verifica só que o índice existe; a decisão é explicada no README.
 - **R5. Ambiente dos testes de integração (D7).** Os testes dependem do container rodando (`docker compose up -d`). `./mvnw test` sem o banco vai falhar, e isso precisa estar no README. O `AgendaExamesApplicationTests` existente já depende do banco hoje.
+- **R6. Escopo de "código Java".** **Resolvido (D7):** a exclusão vale para código de produção; testes em `src/test` estão no escopo.
+- **R7. Fluxo invertido.** A V1, a V2 e o script existem antes do plano. Registrado em `docs/USO-DE-IA.md`. A V1 (já com a D9) e a V2 passam pelo revisor antes do primeiro commit de código.
 - **R8. Volume antigo sem os bancos de teste (D7.1).** Quem subiu o container antes do script de inicialização não tem `agenda_teste` nem `agenda_teste_sem_seed`, e os testes falham com "database does not exist". Correção única: `docker compose down -v` e `docker compose up -d`, com aviso no README.
 - **R9. `clean` em banco errado (D7.2).** Se o perfil `test` não estiver ativo, o teste usaria o `application.yml` principal e o `clean` apagaria o `agenda_exames`. Duas proteções: o `clean` continua desligado no `application.yml` principal (o Flyway recusa o `clean` e o teste falha, sem apagar nada) e o `application-test.yml` aponta explicitamente para `agenda_teste`.
 - **R10. `clean` e a extensão `btree_gist` (D7.2).** O `clean` do Flyway no PostgreSQL apaga também as extensões do schema, e a V1 recria com `CREATE EXTENSION IF NOT EXISTS`. Deve funcionar porque o usuário `agenda` é dono do banco, mas isso só se confirma na primeira execução da tarefa de testes.
 - **R11. Isolamento do AG-12 (D7.2).** É o único teste que confirma transações. Se o `@AfterEach` falhar ou for esquecido, os testes seguintes da mesma execução veem dados extras. A próxima execução se recupera sozinha por causa do `clean`.
 - **R12. Porta 5433 repetida em quatro lugares.** Ela aparece no `docker-compose.yml`, no `application.yml`, no `application-test.yml` e na constante do `SemMassaInicialTest`. Se a porta mudar, muda nos quatro; esquecer um deles faz os testes ou a aplicação falharem ao conectar.
-- **R6. Escopo de "código Java".** **Resolvido (D7):** a exclusão vale para código de produção; testes em `src/test` estão no escopo.
-- **R7. Fluxo invertido.** A V1, a V2 e o script existem antes do plano. Registrado em `docs/USO-DE-IA.md`. A V1 (já com a D9) e a V2 devem passar por `/revisar` antes do primeiro commit de código.
+- **R13. Testes JUnit do schema adiados (decisão de prazo, 05/12/2026).** A D7 continua sendo o desenho aprovado, mas a implementação fica para o fim do projeto, como diferencial (T2). Até lá, o `scripts/testar-banco.sh` **passa a ser commitado**, e a situação de cada critério é esta:
+  - **Verificado pelo script.** Ele roda à mão, fora do `./mvnw test`, e não usa `@DisplayName` com ID (§3). Aplica a V1 e a V2 com `psql`, não pelo Flyway.
+    - MD-03: um caso de recusa para cada constraint `ck_`/`uk_` da rastreabilidade, inclusive fim igual ao início, duração negativa e nome vazio de sala e de tipo de exame. As restrições `NOT NULL` não têm caso próprio.
+    - MD-04: AG-02 a AG-06, ST-13 e AG-12 (concorrência, com duas sessões).
+    - D9: espaço no início e no fim do nome da sala.
+    - SEED-01: ids e valores das quatro tabelas, campo a campo, contra o PDF.
+    - SEED-02: próximo id das quatro tabelas.
+    - SEED-03: a V2 é aplicada sobre a V1 sem erro.
+  - **Verificado pelo `./mvnw test`, em parte: MD-01.** Num banco vazio (depois de `docker compose down -v`), o contexto sobe e o Flyway aplica a V1 e a V2. Num banco já migrado, ele só confere os checksums.
+  - **Sem verificação nenhuma por enquanto:**
+    - MD-02: sem entidades, o `validate` do Hibernate não tem o que conferir e passa sem olhar coluna alguma. A primeira verificação real vem com as entidades do plano 01 (R1).
+    - MD-05, MD-06 (coluna), MD-07 e SEED-04: ficam para a T2.
+  - Os riscos R8 a R12 só passam a valer quando a D7 for implementada.
 
 ## Decisões aprovadas pelo autor
 1. **D7/R6**: testes de integração em JUnit 5 contra o PostgreSQL do docker compose, no banco `agenda_teste`, sem Testcontainers e sem dependência nova. O `scripts/testar-banco.sh` pode ser apagado quando os testes cobrirem os mesmos casos.
