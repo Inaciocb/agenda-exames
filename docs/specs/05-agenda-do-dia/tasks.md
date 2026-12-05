@@ -2,7 +2,14 @@
 
 Spec: [`spec.md`](spec.md).
 
-Estas tarefas foram definidas **antes** do plano da feature 05, junto com a CI (`docs/ci/plan.md`). Quando o plano da 05 for escrito, as tarefas da agenda do dia entram **antes** destas. As três abaixo ficam sempre por último, nesta ordem.
+Estas tarefas foram definidas **antes** do plano da feature 05, junto com a CI (`docs/ci/plan.md`). Quando o plano da 05 for escrito, as tarefas da agenda do dia entram **antes** destas.
+
+Ordem final, decidida pelo autor (CLAUDE.md). O PDF só admite os diferenciais depois do obrigatório, e o README é obrigatório:
+1. tarefas da agenda do dia;
+2. `RotasDoEnunciadoTest` e `CenariosDoEnunciadoTest`;
+3. README obrigatório, a última tarefa desta feature e do obrigatório. Depois dele, sai o PR da 05.
+
+Os IDs `Tn-2`, `Tn-1` e `Tn` são provisórios: o plano da 05 vai renumerá-los. O CLAUDE.md cita estas tarefas pelo título.
 
 - [ ] **Tn-2 - `RotasDoEnunciadoTest`: as rotas expostas são exatamente as do PDF**
   - **Critério:** "Implemente exatamente estas rotas" (PDF, Endpoints).
@@ -26,7 +33,7 @@ Estas tarefas foram definidas **antes** do plano da feature 05, junto com a CI (
     - **`Clock` fixo de teste:** os cenários usam datas de 2027 como "futuro". Com o relógio real, a CI ficaria vermelha quando essas datas passassem. O teste substitui o `Clock` por um fixo, anterior às datas do PDF (constituição §7: testes determinísticos).
   - **Commit:** `test: os 12 cenários do enunciado`
 
-- [ ] **Tn - Última tarefa do projeto: README final e checagem estrita do README na CI**
+- [ ] **Tn - README obrigatório e checagem estrita do README na CI** (última tarefa da 05 e do obrigatório)
   - **Critério:** README com:
     - como subir o banco e rodar a aplicação;
     - como rodar os testes;
@@ -39,4 +46,10 @@ Estas tarefas foram definidas **antes** do plano da feature 05, junto com a CI (
     - completar as seções do README;
     - ligar `README_ESTRITO=1` no job `requisitos-do-enunciado` do `.github/workflows/ci.yml`.
   - **Por que só agora:** até aqui, o `scripts/verificar-requisitos.sh` trata as seções do README que faltam como aviso (⚠️), sem derrubar o build (decisão C4 do `docs/ci/plan.md`).
-  - **Commit:** `docs: README final e checagem estrita do README na CI`
+  - **Por que antes dos diferenciais:** o PDF só admite os diferenciais depois que o obrigatório estiver pronto. Se o prazo acabar no meio deles, a entrega já tem o README completo.
+  - **Commit:** `docs: README obrigatório e checagem estrita do README na CI`
+
+## Depois do obrigatório (fora desta feature)
+Não são tarefas da 05 e não contam para "o último commit do obrigatório":
+- diferenciais, se houver tempo, cada um na sua branch: T2 da 00 em `feat/00-testes-schema`, Swagger/OpenAPI e a tela Angular;
+- ajuste final do README em `docs/readme-final`, por último: registrar o que os diferenciais mudaram.
