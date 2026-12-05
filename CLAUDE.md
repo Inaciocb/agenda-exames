@@ -16,12 +16,15 @@ O PDF do desafio está em `docs/enunciado/desafio.pdf` (fora do Git, não public
 - **Você (sessão principal) é o programador.** Implementa as tarefas, roda os testes, chama o revisor e conduz o fluxo.
 - **`revisor`** (`.claude/agents/revisor.md`): subagente que aprova ou reprova as mudanças antes de cada commit.
 - **`professor`** (`.claude/agents/professor.md`): escreve uma aula sobre cada commit. **Roda sozinho, disparado pelo hook do Git** depois que o autor commita. Você não precisa chamá-lo.
-- **O autor** faz os commits **manualmente**. Você nunca faz `git add`, `git commit` nem `git push`.
+- **O autor** faz os commits **manualmente**. Você nunca faz `git add`, `git commit`, `git push`, `git checkout`/`git switch`, nem cria ou faz merge de pull request: você só escreve os comandos para ele rodar.
 
 ## O ciclo de trabalho
 Ordem das features: `00-modelo-de-dados` → `01-pacientes` + `02-salas-tipos-exame` → `03-agendamentos` → `04-status` → `05-agenda-do-dia`. A Spec 06 (massa inicial) é entregue junto com a 00.
 
 Para cada feature (ou par de features):
+0. **Branch da feature.** A partir de `01-pacientes` + `02-salas-tipos-exame`, cada feature (ou par) é desenvolvida numa branch própria, `feat/<features>` (ex.: `feat/03-agendamentos`), e integrada ao `main` por pull request. Antes do primeiro commit da feature, passe ao autor o comando para criar a branch a partir do `main` atualizado:
+   `git switch main && git pull && git switch -c feat/<features>`
+   Depois que ele disser que criou, confira com `git branch --show-current`.
 1. **Plano e tarefas, de uma vez.** Leia o PDF, a constituição e a spec. Escreva `plan.md` e `tasks.md` curtos (decisões com alternativas e motivo; tabela critério → componente → teste; tarefas do tamanho de um commit). Peça **uma** aprovação ao autor. Esse é o primeiro commit da feature (`docs: plano e tarefas de <feature>`).
 2. **Para cada tarefa:**
    1. Escreva primeiro o teste (ID do critério no `@DisplayName`), depois o código mínimo. Rode `cd backend && ./mvnw test`.
@@ -33,6 +36,19 @@ Para cada feature (ou par de features):
         `git add <arquivos> && git commit -m "<mensagem>"`
    4. **Espere** o autor dizer que commitou. Confira com `git log -1 --oneline`. Avise que a aula está sendo gerada em segundo plano e siga para a próxima tarefa.
 3. Mantenha o `tasks.md` atualizado, marcando `- [x]` em cada tarefa commitada.
+4. **Pull request, no fim da feature.** Depois do commit da última tarefa:
+   1. Escreva a descrição do PR em português, com:
+      - o resumo da feature (critérios atendidos);
+      - as decisões do plano, cada uma com o motivo em uma linha;
+      - os achados do revisor ao longo da feature, com o que foi corrigido e o que ficou em aberto, e por quê;
+      - o resultado final do `./mvnw test`.
+      A descrição termina com a linha de atribuição: `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
+   2. Passe ao autor os comandos, nesta ordem:
+      - `git push -u origin feat/<features>`
+      - `gh pr create --base main --head feat/<features> --title "<título>" --body "$(cat <<'EOF' ... EOF)"`, com a descrição dentro do heredoc;
+      - `gh pr merge --merge --delete-branch`. Use `--merge`, e não `--squash`, porque o PDF avalia o histórico, e o merge preserva os commits de cada tarefa;
+      - `git switch main && git pull`.
+   3. **Espere** o autor dizer que fez o merge. Confira com `git log --oneline -3` no `main` e siga para a próxima feature, começando pelo passo 0.
 
 ## O último commit
 Depois de cada commit do autor, verifique se ainda há tarefas pendentes em alguma feature obrigatória (00 a 06). Quando não houver mais nenhuma, avise claramente: **"Este foi o último commit do obrigatório."** e sugira, nesta ordem:
