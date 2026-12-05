@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: agenda-exames
+
+  datasource:
+    url: jdbc:postgresql://localhost:5433/agenda_exames
+    username: agenda
+    password: agenda
+
+  jpa:
+    hibernate:
+      # O schema vem só das migrations do Flyway. "validate" faz o Hibernate
+      # conferir se as entidades batem com as tabelas e falhar no start se não baterem.
+      ddl-auto: validate
+    # Desliga o Open Session in View: o acesso ao banco fica restrito à camada de service.
+    open-in-view: false
+
+  mvc:
+    problemdetails:
+      # Erros do próprio Spring (JSON malformado, método não suportado...) também saem no formato RFC 9457.
+      enabled: true
