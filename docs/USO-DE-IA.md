@@ -14,6 +14,7 @@ Claude (Anthropic), usado como par de programação.
 | Ambiente | Sugeriu PostgreSQL 18 em vez do 19, porta 5433, `ddl-auto=validate` | Escolhi versões, gerei o projeto no Spring Initializr, subi e testei localmente |
 | Versões | Apontou que o Spring Boot 4 traz JUnit 6 (o PDF pede JUnit 5) e recomendou Boot 4.1 | **Mudei a recomendação**: escolhi Boot 3.5.16 + JUnit 5 para seguir o PDF à risca. Em consequência, troquei o PostgreSQL 18 pelo 17 (ver Decisões) |
 | Specs | Rascunhou constituição e specs a partir do PDF, com critérios numerados | Revisei, ajustei e aprovei cada critério e cada decisão marcada como **[Decisão]** |
+| Modelo de dados (Spec 00) | Rascunhou no chat a `V1__criar_tabelas.sql`, a `V2__dados_iniciais.sql` e o `scripts/testar-banco.sh` **antes do plano**, invertendo o fluxo SDD | Pedi o `plan.md` tratando esses arquivos como implementação candidata; o plano conferiu cada critério contra eles, apontou as divergências e eu decidi cada uma (ver D-005) |
 
 ## Regras que segui
 
@@ -41,6 +42,11 @@ Claude (Anthropic), usado como par de programação.
 - **O que decidi:** usar os dois, porque são padrão em projetos Java maiores e quero que o projeto reflita como eu trabalharia num time.
 - **Cuidados combinados:** nada de `@Data` em entidade JPA; DTOs continuam `record`; o MapStruct (não gerenciado pelo Spring Boot) foi fixado na 1.6.3, a última versão estável; o processador de anotações do Lombok roda antes do MapStruct (`lombok-mapstruct-binding`).
 
+### D-005: Fluxo invertido no modelo de dados
+- **Contexto:** a V1, a V2 e o `scripts/testar-banco.sh` foram rascunhados no chat antes do `plan.md`, o contrário do fluxo SDD (spec → plano → tarefas → código).
+- **O que decidi:** não descartar os rascunhos, mas tratá-los como implementação candidata e fazer o plano revisá-los critério a critério. As divergências viraram decisões no plano (D6, D7, D9) e nada é commitado antes do `/revisar`.
+- **Testes do banco:** JUnit 5 contra o PostgreSQL do docker compose, num banco `agenda_teste`, porque o PDF pede "teste de integração com o PostgreSQL local". Testcontainers foi considerado e descartado para não acrescentar dependência. O script bash sai quando os testes JUnit cobrirem os mesmos casos.
+
 ## Correções feitas nas sugestões da IA
 
-- (preencher ao longo do projeto)
+- **Nome de sala com espaços nas pontas (Spec 00, SAL-06):** o rascunho da V1 tinha o índice único da sala só em `lower(nome)`, então o banco aceitaria " Sala RX 1" ao lado de "Sala RX 1". A revisão no Claude Code apontou a falha. Correção: acrescentei `CHECK (nome = btrim(nome))` na tabela `sala`, mantendo o índice em `lower(nome)`. Assim o banco exige o nome já sem espaços; se a aplicação esquecer de removê-los, a gravação é recusada em vez de criar uma duplicata em silêncio.

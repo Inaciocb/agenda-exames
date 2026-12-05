@@ -9,7 +9,7 @@ Parte da implementação já existe e **ainda não foi commitada**. Ela foi escr
 - `backend/src/main/resources/application.yml` (alterado)
 - `scripts/testar-banco.sh`
 
-Este plano trata esses arquivos como **implementação candidata**: cada critério abaixo foi conferido contra eles, e as divergências estão em "Riscos e dúvidas". Isso precisa ser registrado em `docs/USO-DE-IA.md`.
+Este plano trata esses arquivos como **implementação candidata**: cada critério abaixo foi conferido contra eles, e as divergências estão em "Riscos e dúvidas". A inversão está registrada em `docs/USO-DE-IA.md`.
 
 ## Componentes
 
@@ -20,10 +20,13 @@ Este plano trata esses arquivos como **implementação candidata**: cada critér
 | `application.yml`: `ddl-auto: validate`, `open-in-view: false`, `flyway.locations` com as duas pastas | Configuração | Infra | Existe |
 | Tabela `paciente` | Tabela | Banco | Na V1 |
 | Tabela `sala` + índice único `uk_sala_nome` em `lower(nome)` | Tabela | Banco | Na V1 |
+| Constraint `ck_sala_nome_sem_espacos` (`CHECK (nome = btrim(nome))`) | Constraint | Banco | **A incluir na V1** (ainda não commitada; ver D9) |
 | Tabela `tipo_exame` | Tabela | Banco | Na V1 |
 | Tabela `agendamento` + `ex_agendamento_sala`, `ex_agendamento_paciente`, `idx_agendamento_inicio` | Tabela | Banco | Na V1 |
 | Extensão `btree_gist` | Extensão | Banco | Na V1 |
 | Testes de integração do schema (ver decisão D7) | Teste | Teste | **A criar** |
+| `docker/postgres/init/01-bancos-de-teste.sql` + montagem no `docker-compose.yml` (D7.1) | Infra de teste | Infra | **A criar** |
+| `src/test/resources/application-test.yml` e `BancoDeTesteConfig` (D7.2, D7.3) | Configuração de teste | Teste | **A criar** |
 
 Esta feature não tem endpoints, nem entidades, nem classes de produção (spec, "Escopo").
 
@@ -51,15 +54,46 @@ Esta feature não tem endpoints, nem entidades, nem classes de produção (spec,
 
 **D6. Coluna `versao BIGINT NOT NULL DEFAULT 0` (MD-06)**
 - Será usada por `@Version` (trava otimista) quando as entidades existirem. Alternativa: trava pessimista. Descartada porque segura a linha durante a requisição e não é necessária com o volume esperado.
-- O banco sozinho **não** recusa a segunda alteração: a recusa vem do Hibernate. Ver R2.
+- O banco sozinho **não** recusa a segunda alteração: a recusa vem do Hibernate. **[Aprovado]** Nesta feature entra só a coluna; o teste da recusa com `@Version` fica na Spec 04.
 
-**D7. Como testar (constituição §3: constraints e migrations com PostgreSQL de verdade)**
-- Proposta: testes JUnit `@SpringBootTest`/`@JdbcTest` no pacote `br.com.desafio.agendaexames.schema`. Eles rodam contra o PostgreSQL do `docker compose`, num banco de teste separado (`agenda_teste`) configurado em `src/test/resources/application-test.yml`, com o Flyway aplicando V1 e V2 no início. Cada caso usa SQL via `JdbcTemplate` e confere o **nome da constraint** na exceção.
-- Alternativas: (a) Testcontainers, que é mais isolado mas é uma **dependência nova** (§9 exige motivo registrado) e precisa do Docker de qualquer forma; (b) manter só `scripts/testar-banco.sh`, que fica fora do `./mvnw test` e não usa JUnit nem `@DisplayName` com ID (§3).
-- Sobre o script: proposta de **removê-lo** quando os testes JUnit cobrirem os mesmos casos, para não manter duas fontes. Precisa de aprovação.
+**D7. Como testar (constituição §3: constraints e migrations com PostgreSQL de verdade)** **[Aprovado]**
+- Testes JUnit 5 no pacote `br.com.desafio.agendaexames.schema`, contra o PostgreSQL do `docker compose`, num banco de teste separado (`agenda_teste`), configurado em `src/test/resources/application-test.yml` (perfil `test`). Cada caso usa SQL via `JdbcTemplate` e confere o **nome da constraint** na exceção. Nenhuma dependência nova.
+- Motivo: o PDF pede "teste de integração com o PostgreSQL local", e este é o banco local do projeto.
+- Alternativas descartadas: (a) Testcontainers, considerado e descartado para não acrescentar dependência (§9); (b) manter só `scripts/testar-banco.sh`, que fica fora do `./mvnw test` e não usa JUnit nem `@DisplayName` com ID (§3).
+- Escopo: testes em `src/test` estão dentro do escopo da feature; a exclusão de "código Java" da spec vale para código de produção.
+- O script `scripts/testar-banco.sh` pode ser **apagado** quando os testes JUnit cobrirem os mesmos casos, para não manter duas fontes.
 
-**D8. Códigos HTTP**
+*D7.1. Criação dos bancos de teste*
+- Novo arquivo `docker/postgres/init/01-bancos-de-teste.sql` com `CREATE DATABASE agenda_teste;` e `CREATE DATABASE agenda_teste_sem_seed;` (o segundo é da D7.4). No `docker-compose.yml`, ele é montado só para leitura em `/docker-entrypoint-initdb.d/`. A imagem oficial do PostgreSQL executa esses scripts na primeira inicialização, como o usuário `agenda`, que fica dono dos bancos.
+- Alternativa: criar o banco a partir do teste (conectar em `postgres` e rodar `CREATE DATABASE`). Descartada porque espalha infraestrutura pelo código de teste e exige que o usuário tenha permissão de criar banco em tempo de teste.
+- **Atenção:** os scripts de `/docker-entrypoint-initdb.d` só rodam com o volume **vazio**. Quem já tem o volume `agenda-db-data` precisa rodar `docker compose down -v` uma vez (apaga também os dados de desenvolvimento; o Flyway recria tudo no próximo start). Isso vai para o README, e o comentário do `docker-compose.yml` também passa a citar o script.
+
+*D7.2. Estado limpo a cada execução: Flyway `clean` + `migrate` no perfil de teste*
+- Uma classe de configuração só de teste (`src/test/.../schema/BancoDeTesteConfig`) declara um bean `FlywayMigrationStrategy` que chama `flyway.clean()` e depois `flyway.migrate()`. O Spring Boot usa essa estratégia no lugar do `migrate()` padrão, então o `agenda_teste` é apagado e recriado pela V1 e pela V2 **uma vez a cada contexto de teste criado** (o Spring reaproveita o contexto entre as classes com a mesma configuração).
+- O `clean` do Flyway vem desligado por padrão (`cleanDisabled = true`). Ele é ligado **somente** em `application-test.yml` (`spring.flyway.clean-disabled: false`), nunca no `application.yml` principal: lá um `clean` apagaria o banco de desenvolvimento.
+- Motivo: recriar pelas próprias migrations testa o caminho real (MD-01) a cada execução e não depende do que ficou de execuções anteriores. Alternativas: (a) `DROP/CREATE DATABASE` antes dos testes, que exige conexão a outro banco e permissão de criação; (b) só apagar as linhas com `TRUNCATE` e reinserir a massa, que duplica a V2 no código de teste e não reaplica a V1; (c) confiar no rollback de cada teste, que não cobre o AG-12.
+- Dentro de uma mesma execução, cada teste roda numa transação desfeita ao final (padrão do `@JdbcTest`, ver D7.3). A exceção é o **AG-12**: as duas threads precisam de transações próprias e confirmadas para o banco decidir o conflito. Por isso ele fica marcado com `@Transactional(propagation = NOT_SUPPORTED)` e apaga, num `@AfterEach`, as linhas que gravou. Sem isso, um `SEED-01` executado depois dele na mesma execução contaria 5 agendamentos.
+- **Uma violação por teste.** No PostgreSQL, depois de um erro a transação fica abortada e todo comando seguinte falha com "current transaction is aborted". Como cada teste roda numa transação com rollback, cada teste provoca **no máximo uma** violação, e ela é a última coisa que ele faz no banco. Onde a rastreabilidade prevê vários casos num mesmo teste (fim antes/igual ao início; espaço no início/no fim do nome da sala; CANCELADO sem motivo/com motivo só de espaços), o teste é um `@ParameterizedTest`, com uma execução (e uma transação) por caso.
+- **AG-12 sem deadlock no próprio teste.** A thread B fica bloqueada pelo banco até a A terminar, então a A não pode esperar nenhum sinal da B antes de confirmar. Desenho: a A grava, sinaliza (`CountDownLatch`), segura a transação brevemente e confirma, sem depender da B; a B só começa depois do sinal da A e tenta gravar o horário sobreposto. Resultado esperado: a A confirma e a B é recusada por `ex_agendamento_sala`. O teste tem `@Timeout`, para falhar em vez de travar se o desenho estiver errado.
+
+*D7.3. `@JdbcTest` (e não `@SpringBootTest`)*
+- O `@JdbcTest` sobe só a fatia de JDBC: `DataSource`, `JdbcTemplate`, Flyway e o gerenciador de transação. Não sobe controllers, services, JPA nem MapStruct, que esta feature não tem. Sobe mais rápido e não quebra por causa de camadas que ainda não existem. Também já coloca cada teste numa transação com rollback (D7.2).
+- O `@SpringBootTest` subiria a aplicação inteira, inclusive o Hibernate com `ddl-auto: validate`, sem nenhuma entidade para validar. Fica para as specs com API.
+- Configuração obrigatória: `@AutoConfigureTestDatabase(replace = Replace.NONE)`. Sem ela, o `@JdbcTest` tenta trocar o `DataSource` por um banco em memória e falha (não há H2 no projeto), ou testaria um banco que não é o PostgreSQL. Junto: `@ActiveProfiles("test")` e `@Import(BancoDeTesteConfig.class)`, já que o `@JdbcTest` não faz varredura de componentes.
+
+*D7.4. SEED-04 num banco à parte, sem contexto Spring*
+- Teste próprio (`SemMassaInicialTest`), que **não** usa o contexto Spring nem o `agenda_teste`. Ele monta o Flyway pela API Java, direto: `Flyway.configure().dataSource(<url do agenda_teste_sem_seed>, "agenda", "agenda").locations("classpath:db/migration").cleanDisabled(false).load()`, chama `clean()` e `migrate()` e confere com `JdbcTemplate` que as quatro tabelas existem e estão vazias.
+- Por que assim: a pasta `db/seed` continua no classpath, mas fica fora da lista de `locations`, que é exatamente o que um ambiente sem massa faria (Spec 06). Por usar outro banco (`agenda_teste_sem_seed`, criado na D7.1), não apaga nem altera o `agenda_teste` dos outros testes, mesmo se rodar no meio deles. E, por não criar contexto Spring, não entra no cache de contextos nem dispara a estratégia da D7.2.
+- A URL do banco fica numa constante do teste, ao lado das credenciais de desenvolvimento, que já são públicas no `docker-compose.yml`.
+
+**D8. Códigos HTTP** **[Aprovado]**
 Não se aplicam: a feature não tem endpoints. Os códigos de cada categoria (dados inválidos, não encontrado, conflito, regra de negócio) serão definidos no plano 01, o primeiro com API.
+
+**D9. Nome de sala sem espaços nas pontas: `CHECK (nome = btrim(nome))`** **[Aprovado]**
+- A tabela `sala` ganha `CONSTRAINT ck_sala_nome_sem_espacos CHECK (nome = btrim(nome))`. O índice único `uk_sala_nome` continua em `lower(nome)`, **sem** `btrim`.
+- Motivo: a aplicação remove os espaços das pontas (SAL-06). Se algum dia esquecer, o banco recusa a gravação em vez de aceitar em silêncio uma sala duplicada (" Sala RX 1" ao lado de "Sala RX 1").
+- Alternativa descartada: `UNIQUE (lower(btrim(nome)))`. Ela impediria a duplicata, mas deixaria gravar o nome com espaços, escondendo o erro da aplicação em vez de expô-lo.
+- Como a V1 ainda **não foi commitada**, a constraint entra na própria V1 sem violar a §4. A massa (V2) já grava os nomes sem espaços.
 
 ## Rastreabilidade
 
@@ -71,6 +105,7 @@ Não se aplicam: a feature não tem endpoints. Os códigos de cada categoria (da
 | MD-03 / PAC-07 | `uk_paciente_cpf` | `MD-03/PAC-07: CPF repetido é recusado` |
 | MD-03 / PAC-08, SAL-04, TEX-03 | `ck_paciente_nome`, `ck_sala_nome`, `ck_tipo_exame_nome`, `NOT NULL` | `MD-03/PAC-08`, `MD-03/SAL-04`, `MD-03/TEX-03: nome vazio ou só com espaços é recusado` |
 | MD-03 / SAL-05, SAL-06 | `uk_sala_nome` (`lower(nome)`) | `MD-03/SAL-06: nome de sala repetido com outra caixa é recusado` |
+| MD-03 / SAL-06 | `ck_sala_nome_sem_espacos` (D9) | `MD-03/SAL-06: nome de sala com espaços nas pontas é recusado` (casos: espaço no início e no fim) |
 | MD-03 / TEX-02 | `ck_tipo_exame_duracao` | `MD-03/TEX-02: duração zero ou negativa é recusada` |
 | MD-03 / status | `ck_agendamento_status` | `MD-03: status fora dos quatro permitidos é recusado` |
 | MD-03 / ST-08, ST-09 | `ck_agendamento_motivo` | `MD-03/ST-08: CANCELADO sem motivo (ou só espaços) é recusado`, `MD-03/ST-09: motivo fora de CANCELADO é recusado` |
@@ -86,21 +121,26 @@ Não se aplicam: a feature não tem endpoints. Os códigos de cada categoria (da
 | MD-08 / SEED-01 | V2 | `SEED-01: banco vazio recebe 4 pacientes, 4 salas, 3 tipos e 4 agendamentos com os ids e valores do PDF` |
 | MD-08 / SEED-02 | `setval` na V2 | `SEED-02: próximos ids são 5, 5, 4 e 5` |
 | MD-08 / SEED-03 | V2 aplicada sobre a V1 | Coberto por `SEED-01`: se a massa violasse uma constraint, a migration falharia antes do teste |
-| MD-08 / SEED-04 | `flyway.locations` | `SEED-04: sem db/seed, sobe com tabelas vazias` (contexto com `spring.flyway.locations=classpath:db/migration` num banco separado) |
+| MD-08 / SEED-04 | `flyway.locations` | `SEED-04: sem db/seed, sobe com tabelas vazias` (Flyway via API só com `db/migration`, no banco `agenda_teste_sem_seed`; ver D7.4) |
 
 ## Riscos e dúvidas
 
 - **R1. MD-02 só é verificável de verdade com entidades**, que estão fora do escopo. O teste via `information_schema` confere o que planejamos, não o que o Hibernate espera. Se o `validate` falhar na próxima etapa, a correção é uma **migration nova** (V3), já que a V1 vai estar commitada.
-- **R2. MD-06 diz "a segunda alteração é recusada", mas o banco sozinho não faz isso.** A coluna `versao` só tem efeito com `@Version`. Proposta: nesta feature, entregar e testar só a coluna; a recusa fica rastreada para a Spec 04. **Isso é uma interpretação da spec e precisa da sua confirmação.**
-- **R3. SAL-06 também ignora os espaços nas pontas, e a MD-03 cita só maiúsculas/minúsculas.** `uk_sala_nome` usa `lower(nome)`, sem `btrim`. Hoje o banco aceitaria "Sala RX 1" e " Sala RX 1" como salas diferentes. A SAL-06 diz que a aplicação salva sem os espaços, então na prática não acontece, mas o banco não garante. Opções: (a) manter como está, e a garantia fica na aplicação; (b) trocar o índice para `lower(btrim(nome))`, ou acrescentar um `CHECK (nome = btrim(nome))`. Como a V1 ainda **não foi commitada**, ela ainda pode ser editada sem violar a §4.
-- **R4. MD-07 ("não precisa percorrer a tabela inteira") não tem métrica.** Com 4 linhas o PostgreSQL escolhe o seq scan mesmo com índice, então um teste com `EXPLAIN` seria frágil. Proposta: testar a existência do índice e explicar a decisão no README.
+- **R2. MD-06 diz "a segunda alteração é recusada", mas o banco sozinho não faz isso.** A coluna `versao` só tem efeito com `@Version`. **Resolvido (D6):** nesta feature, só a coluna; a recusa é testada na Spec 04.
+- **R3. SAL-06 também ignora os espaços nas pontas, e a MD-03 cita só maiúsculas/minúsculas.** O rascunho da V1 deixava o banco aceitar "Sala RX 1" e " Sala RX 1" como salas diferentes. **Resolvido (D9):** `CHECK (nome = btrim(nome))` na tabela `sala`, índice mantido em `lower(nome)`.
+- **R4. MD-07 ("não precisa percorrer a tabela inteira") não tem métrica.** Com 4 linhas o PostgreSQL escolhe o seq scan mesmo com índice, então um teste com `EXPLAIN` seria frágil. **Resolvido:** o teste verifica só que o índice existe; a decisão é explicada no README.
 - **R5. Ambiente dos testes de integração (D7).** Os testes dependem do container rodando (`docker compose up -d`). `./mvnw test` sem o banco vai falhar, e isso precisa estar no README. O `AgendaExamesApplicationTests` existente já depende do banco hoje.
-- **R6. Escopo de "código Java".** A spec exclui código Java, e eu entendi que isso se refere a código de **produção**. Os testes de integração da D7 são Java em `src/test`. Se a intenção era não ter nenhum Java nesta etapa, a alternativa é manter o script bash, mas ele não atende à §3 (JUnit, `@DisplayName`).
-- **R7. Fluxo invertido.** A V1, a V2 e o script existem antes do plano. Isso precisa ser registrado em `docs/USO-DE-IA.md`, e a V1 e a V2 devem ser revisadas (`/revisar`) antes do primeiro commit de código.
+- **R8. Volume antigo sem os bancos de teste (D7.1).** Quem subiu o container antes do script de inicialização não tem `agenda_teste` nem `agenda_teste_sem_seed`, e os testes falham com "database does not exist". Correção única: `docker compose down -v` e `docker compose up -d`, com aviso no README.
+- **R9. `clean` em banco errado (D7.2).** Se o perfil `test` não estiver ativo, o teste usaria o `application.yml` principal e o `clean` apagaria o `agenda_exames`. Duas proteções: o `clean` continua desligado no `application.yml` principal (o Flyway recusa o `clean` e o teste falha, sem apagar nada) e o `application-test.yml` aponta explicitamente para `agenda_teste`.
+- **R10. `clean` e a extensão `btree_gist` (D7.2).** O `clean` do Flyway no PostgreSQL apaga também as extensões do schema, e a V1 recria com `CREATE EXTENSION IF NOT EXISTS`. Deve funcionar porque o usuário `agenda` é dono do banco, mas isso só se confirma na primeira execução da tarefa de testes.
+- **R11. Isolamento do AG-12 (D7.2).** É o único teste que confirma transações. Se o `@AfterEach` falhar ou for esquecido, os testes seguintes da mesma execução veem dados extras. A próxima execução se recupera sozinha por causa do `clean`.
+- **R12. Porta 5433 repetida em quatro lugares.** Ela aparece no `docker-compose.yml`, no `application.yml`, no `application-test.yml` e na constante do `SemMassaInicialTest`. Se a porta mudar, muda nos quatro; esquecer um deles faz os testes ou a aplicação falharem ao conectar.
+- **R6. Escopo de "código Java".** **Resolvido (D7):** a exclusão vale para código de produção; testes em `src/test` estão no escopo.
+- **R7. Fluxo invertido.** A V1, a V2 e o script existem antes do plano. Registrado em `docs/USO-DE-IA.md`. A V1 (já com a D9) e a V2 devem passar por `/revisar` antes do primeiro commit de código.
 
-## Decisões para o autor aprovar
-1. **D7/R6**: testes de integração em JUnit contra o PostgreSQL do docker compose, num banco `agenda_teste` (sem Testcontainers), e remoção do `scripts/testar-banco.sh` depois que os testes o substituírem.
-2. **R2**: a MD-06 nesta feature entrega só a coluna `versao`. A recusa da alteração simultânea é testada na Spec 04.
-3. **R3**: manter `uk_sala_nome` em `lower(nome)`, ou incluir `btrim`/CHECK antes do commit da V1.
+## Decisões aprovadas pelo autor
+1. **D7/R6**: testes de integração em JUnit 5 contra o PostgreSQL do docker compose, no banco `agenda_teste`, sem Testcontainers e sem dependência nova. O `scripts/testar-banco.sh` pode ser apagado quando os testes cobrirem os mesmos casos.
+2. **D6/R2**: a MD-06 nesta feature entrega só a coluna `versao`. A recusa da alteração simultânea, com `@Version`, é testada na Spec 04.
+3. **D9/R3**: `CHECK (nome = btrim(nome))` na tabela `sala`; `uk_sala_nome` continua em `lower(nome)`, sem `btrim`. Com caso de teste próprio.
 4. **R4**: a MD-07 é verificada pela existência do índice, não por `EXPLAIN`.
 5. **D8**: os códigos HTTP ficam para o plano 01.
