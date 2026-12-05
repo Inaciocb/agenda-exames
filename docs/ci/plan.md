@@ -26,7 +26,7 @@ Conferir em todo `push` na `main` e em todo pull request:
   - sem `spring.jpa.generate-ddl: true`;
   - migrations `V<n>__*.sql` em `db/migration`;
   - Flyway não desligado;
-  - Java 21 e Spring Boot 3.5.16 (versões fixadas pela constituição §12, `docs/specs/00-constituicao.md`, e não exigidas literalmente pelo PDF; o script diz isso na saída);
+  - Java 21 e Spring Boot 3.5.16 (o PDF aceita Java 17, 21 ou 25 e Spring Boot 3 ou 4; Java 21 e Boot 3.5.16 são escolhas da constituição §12, `docs/specs/00-constituicao.md`, dentro do que o PDF permite; o script diz isso na saída);
   - dependências web, data-jpa, validation, flyway (core e postgresql), driver postgresql e starter-test;
   - o starter-test não exclui o Mockito;
   - Maven Wrapper presente;
@@ -37,7 +37,7 @@ Conferir em todo `push` na `main` e em todo pull request:
   O pom.xml é lido sem os comentários XML: dependência comentada não conta.
 
   O script **não** confere o que outros mecanismos já cobrem: camadas, tratamento de erros e testes unitários (revisor e testes); rotas exatas (`RotasDoEnunciadoTest`, feature 05).
-- **C4. README como aviso:** com `README_ESTRITO=0` (o padrão), seção do README que falta aparece como ⚠️ e não derruba o build. Isso vale até a última tarefa do projeto, que escreve as seções finais e liga `README_ESTRITO=1` na CI (`docs/specs/05-agenda-do-dia/tasks.md`).
+- **C4. README como aviso:** com `README_ESTRITO=0` (o padrão), seção do README que falta aparece como ⚠️ e não derruba o build. Isso vale até a tarefa "README obrigatório", a última da feature 05 e do obrigatório, que escreve essas seções e liga `README_ESTRITO=1` na CI (`docs/specs/05-agenda-do-dia/tasks.md`).
 - **C5. Branch própria:** a CI é desenvolvida na `chore/ci`, a partir do `main`, e entra por pull request.
 
 ## Riscos

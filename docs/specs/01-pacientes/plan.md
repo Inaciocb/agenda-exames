@@ -18,6 +18,7 @@ Pacote base `br.com.desafio.agendaexames`, organizado **por feature** (D1).
 | `paciente.Paciente` (entidade) + `PacienteRepository` | Domínio / Repository | PAC-01, PAC-09 |
 | `paciente.PacienteService`, `PacienteController`, `PacienteMapper`, `NovoPacienteRequest`, `PacienteResponse` | Service / Controller | PAC-01 a PAC-13 |
 | `sala.Sala` + `SalaRepository`, `SalaService`, `SalaController`, `SalaMapper`, `NovaSalaRequest`, `SalaResponse` | todas | SAL-01 a SAL-07 |
+| `SalaRepositoryTest` (`@DataJpaTest` contra o PostgreSQL, só leitura) | Teste de integração | SAL-05 e SAL-06 (consulta `existeComNome`, D12). **Entrou na T5, fora do plano original; aprovado pelo autor.** Motivo: nenhum cenário do PDF exercita essa consulta JPQL escrita à mão, e sem ele ela só seria testada com Mockito (R2). Atende também a §3 da constituição e ao diferencial "teste de integração com o PostgreSQL local" do PDF. Ver R2 e R7. |
 | `tipoexame.TipoExame` + `TipoExameRepository`, `TipoExameService`, `TipoExameController`, `TipoExameMapper`, `NovoTipoExameRequest`, `TipoExameResponse` | todas | TEX-01 a TEX-04 |
 
 Nenhuma migration nova: as tabelas já existem na V1.
@@ -56,7 +57,7 @@ O PDF deixa o método a critério do candidato. `POST` para criar e `GET` para b
 - `title`: "Dados inválidos", "Não encontrado", "Conflito". `detail`: a mensagem da spec ("CPF inválido", "Paciente 99 não encontrado", "Já existe paciente com este CPF").
 - Erros de validação de campos (PAC-08, SAL-04, TEX-02, TEX-03) trazem também a propriedade `campos`, com um item por campo: `[{"campo": "nome", "mensagem": "é obrigatório"}]`.
 - O `TratadorDeErros` sobrescreve métodos do `ResponseEntityExceptionHandler` para as mensagens do Spring saírem em português (§6):
-  - corpo ilegível (JSON malformado, data inválida, texto onde se espera número): 400. Quando o problema é o valor de um campo, o `detail` diz qual: "Valor inválido para o campo dataNascimento." (sem repetir o valor);
+  - corpo ilegível (JSON malformado, data inválida, texto onde se espera número, número fora do limite do `int`): 400. Quando o JSON é bem formado e o problema é o valor de um campo, o `detail` diz qual: "Valor inválido para o campo dataNascimento." (sem repetir o valor). O `TratadorDeErros` reconhece esse caso pela `JsonMappingException` com caminho (inclui a `MismatchedInputException` e o "out of range" do Jackson); o JSON malformado (`JsonParseException`) fica com a mensagem genérica. Ajuste feito na T6, por achado do revisor;
   - parâmetro de rota com tipo errado (`/pacientes/abc`): 400;
   - método não suportado (`GET /salas`): 405;
   - `Content-Type` não suportado: 415;
@@ -80,6 +81,9 @@ O PDF deixa o método a critério do candidato. `POST` para criar e `GET` para b
 **D5. CPF como objeto de domínio (`Cpf`), validado no service, não por Bean Validation.**
 - `Cpf.de(String)` tira os espaços das pontas, aceita só os dois formatos da PAC-06 (regex `\d{11}` ou `\d{3}\.\d{3}\.\d{3}-\d{2}`), recusa os dígitos todos iguais (PAC-04), confere os dois dígitos verificadores (PAC-03) e guarda só os 11 dígitos (PAC-02). Se falhar, lança `DadosInvalidosException("CPF inválido")`.
 - Na entidade, o CPF é gravado como `String` (os 11 dígitos), sem conversor JPA.
+- O construtor compacto do record também valida os 11 dígitos, então não existe `Cpf` inválido em memória, nem criado com `new Cpf(...)`. O valor vindo do cliente passa sempre por `Cpf.de`, que trata os formatos.
+- "Espaços nas pontas" (PAC-06) inclui tab e quebra de linha (`strip()`), que costumam vir de copiar e colar. Espaço no meio continua recusado.
+- O `toString` mostra só os 2 últimos dígitos (`Cpf[***.***.***-25]`). O `toString` padrão do record imprimiria o CPF inteiro em qualquer log (LGPD). Os 2 últimos são os dígitos verificadores, calculados a partir dos 9 primeiros, então não revelam nada a mais.
 - Alternativa: anotação `@CpfValido` de Bean Validation no DTO. Descartada: a constituição (§5) põe a validação de CPF no domínio, e o service ainda precisaria normalizar de novo. Consequência aceita: se faltar o nome **e** o CPF for inválido, a resposta só fala do nome. O Bean Validation roda antes, e o CPF é validado na correção seguinte.
 
 **D6. Validação de entrada com Bean Validation nos DTOs (`record`).**
@@ -105,6 +109,7 @@ O PDF deixa o método a critério do candidato. `POST` para criar e `GET` para b
 
 **D9. Espaços nas pontas.**
 - Nome de sala: removidos na fábrica `Sala.nova` (SAL-06). O service **primeiro cria a entidade em memória**, depois consulta a unicidade com `sala.getNome()`, já sem espaços, e só então grava. Assim o `strip` acontece num lugar só. O banco recusa se a aplicação esquecer (`ck_sala_nome_sem_espacos`).
+- Um nome só com espaços Unicode que o `@NotBlank` deixa passar (como U+2003) fica vazio depois do `strip` e é recusado pela fábrica com `DadosInvalidosException` ("O nome da sala é obrigatório"). Consequência aceita: esse caso raro responde 400 **sem** a propriedade `campos`, enquanto o nome vazio comum responde com `campos`.
 - Consequência aceita: o `@Size(max = 150)` do DTO roda antes da fábrica e conta os espaços das pontas. Um nome de 150 caracteres com um espaço de cada lado é recusado.
 - Nome de paciente e de tipo de exame: gravados como vieram. As specs não pedem para tirar os espaços das pontas deles, e o banco só exige que não sejam vazios.
 
@@ -144,13 +149,13 @@ O PDF deixa o método a critério do candidato. `POST` para criar e `GET` para b
 | SAL-03 | `Sala.nova` | `SalaTest` |
 | SAL-04 | `NovaSalaRequest` | `SalaControllerTest` (ausente e só espaços → 400) |
 | SAL-05 | `SalaService` + `TratadorDeErros` | `SalaServiceTest`; `SalaControllerTest` (409); `TratadorDeErrosTest` (`uk_sala_nome` → 409) |
-| SAL-06 | `Sala.nova` (`strip`) + `SalaRepository.existeComNome` (`lower`, D12) | `SalaTest` (nome sem espaços); `SalaServiceTest` (" sala rx 1 " → consulta "sala rx 1" → conflito) |
+| SAL-06 | `Sala.nova` (`strip`) + `SalaRepository.existeComNome` (`lower`, D12) | `SalaTest` (nome sem espaços); `SalaServiceTest` (" sala rx 1 " → consulta "sala rx 1" → conflito); `SalaRepositoryTest` (a consulta no PostgreSQL acha "sala rx 1" e "SALA RX 1") |
 | SAL-07 (D7) | `@Size` | `SalaControllerTest` (150 aceito, 151 recusado) |
 | TEX-01 | `TipoExameService`, `TipoExameController` | `TipoExameServiceTest`, `TipoExameControllerTest` (201) |
-| TEX-02 | `@NotNull @Positive`, D6 | `TipoExameControllerTest` (0, negativo, ausente e `1.5` → 400) |
+| TEX-02 | `@NotNull @Positive`, D6 | `TipoExameControllerTest` (0, negativo, ausente, `null`, `1.5` e `40.0` → 400; acima do limite do `int` → 400 indicando o campo, nunca 500; `"40"` como texto → aceito, R9) |
 | TEX-03 | `NovoTipoExameRequest` | `TipoExameControllerTest` (ausente e só espaços → 400) |
 | TEX-04 (D7) | `@Size` | `TipoExameControllerTest` (150 aceito, 151 recusado) |
-| §6 (erros do Spring e inesperados) | `TratadorDeErros` | `TratadorDeErrosTest`: JSON malformado e parâmetro de tipo errado → 400; método errado → 405; `Content-Type` errado → 415; rota inexistente → 404; exceção qualquer → 500. Todos com `detail` em português |
+| §6 (erros do Spring e inesperados) | `TratadorDeErros` | `TratadorDeErrosTest`: JSON malformado e parâmetro de tipo errado → 400; número fora do limite do campo num JSON bem formado → 400 indicando o campo; método errado → 405; `Content-Type` errado → 415; rota inexistente → 404; exceção qualquer → 500. Todos com `detail` em português |
 | §6 (constraints, D4) | `TratadorDeErros` | `TratadorDeErrosTest`: `uk_paciente_cpf` e `uk_sala_nome` → 409 com a mensagem da spec; `ck_` desconhecida → 400; nome nulo e FK → 409 genérico. Em nenhum caso o `detail` contém o texto do banco |
 | MD-02 (D11) | entidades | `AgendaExamesApplicationTests` (o contexto sobe com `validate`) |
 
@@ -160,8 +165,14 @@ O PDF deixa o método a critério do candidato. `POST` para criar e `GET` para b
 - **R2. As consultas de unicidade só são testadas com Mockito.**
   - `existsByCpf` é derivada pelo Spring Data, sem consulta escrita à mão. O caminho real contra o banco é coberto pelo `CenariosDoEnunciadoTest` (cenário "CPF já existente com máscara"), na última tarefa da feature 05.
   - `existeComNome` (D12) é JPQL escrito à mão. O Spring Data valida a sintaxe quando o contexto sobe, então o `AgendaExamesApplicationTests` pega erro de sintaxe. Se o Hibernate não aceitar `count(s) > 0` no `select`, a alternativa é `select case when count(s) > 0 then true else false end`.
-  - Nenhum cenário do PDF cadastra sala repetida, então a comparação com `lower()` contra o banco real fica sem teste até a T2 do plano 00 (testes de integração).
+  - Nenhum cenário do PDF cadastra sala repetida. Por isso a T5 ganhou o `SalaRepositoryTest` (`@DataJpaTest` contra o PostgreSQL de desenvolvimento). Ele confirma que o JPQL roda no banco real e compara sem diferenciar maiúsculas. Ele **não** distingue `lower()` de `upper()`: os dois casos de teste passariam com qualquer um. A escolha de `lower()` se sustenta pelo motivo da D12. O teste só **lê** a massa inicial, pelo motivo da R7.
 - **R3. Leitura do nome da constraint (D4).** O Hibernate 6.6 tira o nome do texto da mensagem do PostgreSQL (`violates unique constraint "..."`). Conferido no banco real: com `logServerErrorDetail=false`, o nome continua na mensagem e o CPF sai. Dois riscos:
   - o `TratadorDeErrosTest` monta a exceção à mão, então a integração real só é exercida pelo `CenariosDoEnunciadoTest`;
   - a extração depende do texto em inglês. Se o `lc_messages` do servidor mudar para português, `uk_paciente_cpf` deixa de ser reconhecida e a resposta cai no 409 genérico. A imagem Docker do projeto usa o padrão, em inglês.
 - **R4. Limite de tamanho em dois lugares.** O `@Size` dos DTOs (D7) repete o tamanho das colunas da V1. Se uma coluna mudar numa migration nova, o `@Size` precisa mudar junto.
+- **R5. `toString` dos records com CPF (LGPD).** O `NovoPacienteRequest` e o `PacienteResponse` são records, e o `toString` padrão deles imprime o CPF inteiro. Hoje nada registra esses objetos no log, mas o log de DEBUG do Spring MVC registraria o corpo da requisição. O `Cpf` já esconde o número no `toString` (D5). Os dois records ficam para a revisão de LGPD depois do obrigatório (item 4 de "O último commit", no CLAUDE.md).
+- **R6. Número JSON em campo de texto.** Por padrão, o Jackson aceita `"cpf": 52998224725` (sem aspas) e o converte para o texto `"52998224725"`. O resultado é um dos dois formatos da PAC-06, então é aceito. Um CPF que começa com 0, enviado como número, perde o zero, fica com 10 dígitos e é recusado. Fica para a revisão final decidir se vale desligar essa conversão.
+- **R7. O id não volta no rollback.** No PostgreSQL, um `INSERT` desfeito por rollback já gastou o número da sequência (`IDENTITY`). Um teste que grava no banco de desenvolvimento, mesmo com `@Transactional`, faz o próximo id deixar de ser o esperado: o paciente deixaria de ser o id 5 do PDF. Por isso o `SalaRepositoryTest` só lê, e o caso negativo usa um nome que ninguém cadastraria à mão. O banco de desenvolvimento não fica garantido no estado da massa de qualquer jeito: todo POST manual na API em execução também gasta ids e acrescenta linhas. **Afeta a feature 05:** o `CenariosDoEnunciadoTest` grava (cenários "Agendar no horário de um agendamento cancelado" e "Cadastrar paciente válido", que esperam o id 5). Ele precisa de um banco recriado a cada execução, ou de reiniciar as sequências antes de cada cenário.
+- **R8. Espaço não separável (NBSP, U+00A0) no nome da sala.** Nem o `strip()` (Java) nem o `btrim` (V1) nem o `@NotBlank` o tratam como espaço. Assim, `"nome": "\u00A0"` cria uma sala de nome invisível, e "Sala RX 1\u00A0" convive com "Sala RX 1". O caso é raro e fica registrado; a correção seria tratar também `Character.isSpaceChar` na fábrica.
+- **R9. Número inteiro enviado como texto.** Por padrão, o Jackson aceita `"duracaoMinutos": "40"` (com aspas) e o converte para `40`. Já `"1.5"` e `"40.0"` como texto são recusados com 400. O comportamento fica documentado no `TipoExameControllerTest`. É o mesmo tipo de caso da R6 (CPF como número): a revisão final decide se vale desligar a conversão de escalares (`ALLOW_COERCION_OF_SCALARS`), avaliando o efeito nos dois.
+- **R10. Campo dentro de lista no `detail`.** O `caminho()` do `TratadorDeErros` junta os nomes com ponto, então um índice de lista sairia como `itens.[0].campo`, e não `itens[0].campo`. Nenhum DTO das specs 01 e 02 tem lista. Se a spec 03 ou a 05 trouxer lista num corpo JSON, corrigir a junção e cobrir com teste.

@@ -50,7 +50,7 @@ Claude (Anthropic), usado como par de programação.
 ### D-006: Testes JUnit do schema adiados por prazo
 - **Contexto:** o plano do modelo de dados (D7) previa testes de integração em JUnit 5 contra o PostgreSQL local, com bancos de teste próprios, `clean` + `migrate` e um teste de concorrência. Com o prazo de entrega no domingo, isso consumiria tempo que falta para as features com API.
 - **Sugestão da IA:** o desenho completo da D7, em nove tarefas, duas delas escritas por mim.
-- **O que decidi:** adiar os testes JUnit do schema para o fim do projeto, como diferencial. Até lá, o banco é verificado pelo `scripts/testar-banco.sh` (36 casos, inclusive concorrência), que passa a ser commitado. A D7 continua no plano como o desenho aprovado.
+- **O que decidi:** adiar os testes JUnit do schema para o fim do projeto, como diferencial (ordem revista na D-009: depois do obrigatório, antes do ajuste final do README). Até lá, o banco é verificado pelo `scripts/testar-banco.sh` (36 casos, inclusive concorrência), que passa a ser commitado. A D7 continua no plano como o desenho aprovado.
 - **Custo aceito:** a verificação do banco fica fora do `./mvnw test` e depende de rodar o script; MD-02, MD-05, MD-06, MD-07 e SEED-04 ficam sem verificação nenhuma até lá (plano, R13). A MD-02 só passa a ser conferida quando as entidades existirem, porque sem elas o `validate` do Hibernate não tem o que comparar.
 - **Onde a exceção fica registrada:** o revisor apontou que o adiamento contraria a §3 da constituição e sugeriu duas saídas: registrar a exceção na constituição ou explicá-la no README. Escolhi o README (seção "Rodar os testes"), sem alterar a constituição.
 
@@ -63,11 +63,27 @@ Claude (Anthropic), usado como par de programação.
 - **Por quê:** sem o limite, um texto longo chegaria ao banco e viraria erro interno, e não uma resposta clara. Sem a conversão para `null`, um e-mail vazio voltaria como `""`, e não como `null`.
 
 ### D-008: CI no GitHub Actions e verificação dos requisitos do enunciado
-- **Contexto:** os testes e o `scripts/testar-banco.sh` só rodavam quando alguém lembrava de rodá-los, e algumas regras não são conferidas por nenhum teste JUnit: requisitos técnicos do PDF (`ddl-auto`, Flyway, dependências, seções do README) e a stack fixada pela constituição §12 (Java 21, Spring Boot 3.5.16, PostgreSQL 17, portanto sem H2).
+- **Contexto:** os testes e o `scripts/testar-banco.sh` só rodavam quando alguém lembrava de rodá-los, e algumas regras não são conferidas por nenhum teste JUnit: requisitos técnicos do PDF (`ddl-auto`, Flyway, dependências, seções do README) e a stack fixada pela constituição §12 (Java 21, Spring Boot 3.5.16, PostgreSQL 17, portanto sem H2). O PDF aceita Java 17, 21 ou 25 e Spring Boot 3 ou 4: as versões exatas são escolha do projeto dentro disso, e não exigência do PDF (conferido por mim no PDF).
 - **O que pedi:** um workflow com dois jobs em paralelo (testes contra um PostgreSQL igual ao do `docker-compose.yml`; conferência dos requisitos) e um script que confere esses requisitos item por item.
 - **Sugestão da IA:** acrescentar à minha lista itens que o PDF pede e que faltavam: `generate-ddl`, Flyway não desligado, Mockito não excluído, Maven Wrapper, datasource PostgreSQL e a seção "o que faria com mais tempo" do README.
-- **O que decidi:** aprovei o plano (`docs/ci/plan.md`) com um limite de 45 minutos para a CI ficar verde. As seções do README que faltam são aviso, e não falha, até a última tarefa do projeto, que liga `README_ESTRITO=1`.
+- **O que decidi:** aprovei o plano (`docs/ci/plan.md`) com um limite de 45 minutos para a CI ficar verde. As seções do README que faltam são aviso, e não falha, até a tarefa "README obrigatório" da feature 05, que liga `README_ESTRITO=1` (ordem final na D-009).
+- **Escopo:** a CI não tem spec própria, porque é infraestrutura, sem regra de negócio; o `docs/ci/plan.md` basta como justificativa.
 - **Achado investigado:** o aviso de HTTP 401 do repositório `flyway-community-db-support` vem do pom pai do Flyway 11.7.2, que o Spring Boot gerencia, e não do nosso `pom.xml`. É só aviso (risco CR1 do plano da CI).
+
+### D-009: Ordem final do projeto (obrigatório, diferenciais e README)
+- **Contexto:** faltava decidir em que ordem entram as últimas tarefas: os testes de rotas e dos cenários do PDF, a T2 da 00 (testes JUnit do schema, adiada na D-006) e o README final.
+- **O que decidi primeiro:** tarefas da 05 → `RotasDoEnunciadoTest` e `CenariosDoEnunciadoTest` → T2 da 00 → README final, por último.
+- **O que a revisão apontou:** o PDF só admite os diferenciais "depois que o obrigatório estiver pronto", e o README (decisões, o que faria com mais tempo, uso de IA) é obrigatório. Com a T2, que é diferencial, antes do README, o prazo podia acabar com o README incompleto.
+- **Sugestão da IA:** dividir o README em duas partes e usar uma branch por bloco.
+- **O que decidi no fim:**
+  - **Ordem:**
+    1. tarefas da 05;
+    2. `RotasDoEnunciadoTest` e `CenariosDoEnunciadoTest`;
+    3. README obrigatório, com `README_ESTRITO=1`, como última tarefa da 05 e do obrigatório;
+    4. diferenciais, só se houver tempo: T2 da 00, Swagger e Angular;
+    5. ajuste final do README, por último.
+  - **Branches:** o PR da 05 sai depois do README obrigatório. A T2 vai para `feat/00-testes-schema` e o ajuste final para `docs/readme-final`, cada um com o seu PR.
+- **Por quê:** a entrega fica completa segundo o PDF mesmo que não sobre tempo para nenhum diferencial.
 
 ## Correções feitas nas sugestões da IA
 
