@@ -17,14 +17,14 @@ Plano: [`plan.md`](plan.md). Branch: `feat/03-agendamentos`. Cada tarefa termina
   - **Arquivos:** `agendamento/AgendamentoRepository`; teste `AgendamentoRepositoryTest` (`@DataJpaTest` contra o PostgreSQL, só leitura da massa).
   - **Commit:** `feat: consultas de conflito de sala e de paciente`
 
-- [ ] **T4 - Service de agendamento**
+- [x] **T4 - Service de agendamento**
   - **Critérios:** AG-01 a AG-11.
   - **Arquivos:** `AgendamentoService`, `AgendamentoMapper`, `NovoAgendamentoRequest`, `AgendamentoResponse`; teste `AgendamentoServiceTest` (Mockito, Clock fixo, mapper real).
   - **Commit:** `feat: service de agendamento com a ordem das validações`
 
 - [ ] **T5 - Rota POST /agendamentos**
   - **Critérios:** AG-01, AG-07 a AG-10 no HTTP.
-  - **Arquivos:** `AgendamentoController`; teste `AgendamentoControllerTest` (`@WebMvcTest`: 201 com corpo STRICT; 400, 404, 409 e 422 com `ProblemDetail`).
+  - **Arquivos:** `AgendamentoController`; teste `AgendamentoControllerTest` (`@WebMvcTest`: 201 com corpo STRICT; 400, 404, 409 e 422 com `ProblemDetail`); inclui o par do AG-11 "dados inválidos antes de não encontrado", que só o HTTP prova.
   - **Commit:** `feat: rota POST /agendamentos`
 
 - [ ] **T6 - Corrida tratada pelo banco (AG-12)**
