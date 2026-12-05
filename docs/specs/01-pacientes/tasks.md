@@ -24,7 +24,7 @@ Cada tarefa termina com `cd backend && ./mvnw test` inteiro verde (o banco preci
   - **Arquivos:** `paciente/Cpf.java`; `paciente/CpfTest.java` (JUnit puro, `@ParameterizedTest` para os formatos e as sequências repetidas).
   - **Commit:** `feat: validação e normalização de CPF`
 
-- [ ] **T3 - Cadastro e busca de paciente: domínio, repository e service**
+- [x] **T3 - Cadastro e busca de paciente: domínio, repository e service**
   - **Critérios:** PAC-01, PAC-07, PAC-09, PAC-10 (opcionais em branco viram `null` no construtor compacto do `NovoPacienteRequest`, D8), PAC-11, PAC-12; MD-02 para a tabela `paciente` (D11).
   - **Arquivos:**
     - `paciente/`: `Paciente`, `PacienteRepository`, `PacienteService`, `NovoPacienteRequest`, `PacienteResponse` e `PacienteMapper`;
