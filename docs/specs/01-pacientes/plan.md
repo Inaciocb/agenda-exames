@@ -80,6 +80,9 @@ O PDF deixa o método a critério do candidato. `POST` para criar e `GET` para b
 **D5. CPF como objeto de domínio (`Cpf`), validado no service, não por Bean Validation.**
 - `Cpf.de(String)` tira os espaços das pontas, aceita só os dois formatos da PAC-06 (regex `\d{11}` ou `\d{3}\.\d{3}\.\d{3}-\d{2}`), recusa os dígitos todos iguais (PAC-04), confere os dois dígitos verificadores (PAC-03) e guarda só os 11 dígitos (PAC-02). Se falhar, lança `DadosInvalidosException("CPF inválido")`.
 - Na entidade, o CPF é gravado como `String` (os 11 dígitos), sem conversor JPA.
+- O construtor compacto do record também valida os 11 dígitos, então não existe `Cpf` inválido em memória, nem criado com `new Cpf(...)`. O valor vindo do cliente passa sempre por `Cpf.de`, que trata os formatos.
+- "Espaços nas pontas" (PAC-06) inclui tab e quebra de linha (`strip()`), que costumam vir de copiar e colar. Espaço no meio continua recusado.
+- O `toString` mostra só os 2 últimos dígitos (`Cpf[***.***.***-25]`). O `toString` padrão do record imprimiria o CPF inteiro em qualquer log (LGPD). Os 2 últimos são os dígitos verificadores, calculados a partir dos 9 primeiros, então não revelam nada a mais.
 - Alternativa: anotação `@CpfValido` de Bean Validation no DTO. Descartada: a constituição (§5) põe a validação de CPF no domínio, e o service ainda precisaria normalizar de novo. Consequência aceita: se faltar o nome **e** o CPF for inválido, a resposta só fala do nome. O Bean Validation roda antes, e o CPF é validado na correção seguinte.
 
 **D6. Validação de entrada com Bean Validation nos DTOs (`record`).**
