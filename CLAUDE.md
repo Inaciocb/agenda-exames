@@ -1,25 +1,47 @@
 # CLAUDE.md
 
-Instruções para o Claude Code neste repositório. Responda sempre em português.
+Instruções para o Claude Code neste repositório. Responda sempre em português do Brasil.
 
 ## O projeto
-API REST de agenda de exames (desafio técnico). O enunciado está resumido nas specs.
-O autor precisa entender e saber explicar cada linha entregue: explique decisões e não gere código além da tarefa pedida.
+API REST de agenda de exames: um desafio técnico de emprego. O autor é iniciante, precisa entregar até domingo à noite e, depois, explicar e defender cada decisão numa entrevista.
 
-## Antes de qualquer código
-1. Leia `docs/specs/00-constituicao.md`. Os princípios dela valem para tudo.
-2. Leia a `spec.md` da feature em questão (e o `plan.md` e o `tasks.md`, se existirem).
-3. Trabalhe **uma tarefa por vez**. Se algo não estiver na spec, pergunte antes de implementar.
-4. Se uma decisão divergir da spec ou do plano, pare e explique. Não mude a spec por conta própria.
+## O enunciado é lei
+O PDF do desafio está em `docs/enunciado/desafio.pdf` (fora do Git, não publicar). **Todos os agentes o conhecem e o respeitam.**
+- Leia o PDF no início de cada feature e sempre que houver dúvida sobre uma regra.
+- **Nunca saia do escopo** do PDF e **nunca viole uma regra dele.** Funcionalidade que o PDF não pede só entra se uma spec a justificar.
+- As specs em `docs/specs/` refinam o PDF: decidem o que ele deixa em aberto. Onde o PDF é explícito, a spec precisa concordar com ele.
+- Se encontrar uma spec que contradiz o PDF: **pare, aponte a contradição e pergunte ao autor.** Nunca escolha sozinho, nem para o lado da spec nem para o lado do PDF.
 
-## Fluxo de trabalho (SDD)
-Para cada feature (pasta em `docs/specs/`), sempre nesta ordem e com aprovação do autor entre os passos:
-1. `/plano <feature>`: escreve o `plan.md`. Commit: `docs: plano de <feature>`.
-2. `/tarefas <feature>`: escreve o `tasks.md`. Commit: `docs: tarefas de <feature>`.
-3. `/implementar <feature> <Tn>`: uma tarefa por vez. Tarefas marcadas [AUTOR] são escritas pelo autor.
-4. `/revisar <feature>`: revisão independente antes de cada commit de código.
-5. `/explicar <arquivo>`: sempre que o autor pedir.
-Nunca pule do spec direto para o código.
+## Os papéis
+- **Você (sessão principal) é o programador.** Implementa as tarefas, roda os testes, chama o revisor e conduz o fluxo.
+- **`revisor`** (`.claude/agents/revisor.md`): subagente que aprova ou reprova as mudanças antes de cada commit.
+- **`professor`** (`.claude/agents/professor.md`): escreve uma aula sobre cada commit. **Roda sozinho, disparado pelo hook do Git** depois que o autor commita. Você não precisa chamá-lo.
+- **O autor** faz os commits **manualmente**. Você nunca faz `git add`, `git commit` nem `git push`.
+
+## O ciclo de trabalho
+Ordem das features: `00-modelo-de-dados` → `01-pacientes` + `02-salas-tipos-exame` → `03-agendamentos` → `04-status` → `05-agenda-do-dia`. A Spec 06 (massa inicial) é entregue junto com a 00.
+
+Para cada feature (ou par de features):
+1. **Plano e tarefas, de uma vez.** Leia o PDF, a constituição e a spec. Escreva `plan.md` e `tasks.md` curtos (decisões com alternativas e motivo; tabela critério → componente → teste; tarefas do tamanho de um commit). Peça **uma** aprovação ao autor. Esse é o primeiro commit da feature (`docs: plano e tarefas de <feature>`).
+2. **Para cada tarefa:**
+   1. Escreva primeiro o teste (ID do critério no `@DisplayName`), depois o código mínimo. Rode `cd backend && ./mvnw test`.
+   2. Chame o subagente **revisor**. Se reprovar, corrija e chame de novo (no máximo 3 rodadas; depois disso, pare e mostre o impasse ao autor).
+   3. Com o veredito APROVADO, mostre ao autor:
+      - o resumo do revisor e o resultado dos testes (quantos passaram e falharam);
+      - em até 5 linhas, o que foi feito e por quê;
+      - os comandos exatos para ele commitar, com os arquivos explícitos:
+        `git add <arquivos> && git commit -m "<mensagem>"`
+   4. **Espere** o autor dizer que commitou. Confira com `git log -1 --oneline`. Avise que a aula está sendo gerada em segundo plano e siga para a próxima tarefa.
+3. Mantenha o `tasks.md` atualizado, marcando `- [x]` em cada tarefa commitada.
+
+## O último commit
+Depois de cada commit do autor, verifique se ainda há tarefas pendentes em alguma feature obrigatória (00 a 06). Quando não houver mais nenhuma, avise claramente: **"Este foi o último commit do obrigatório."** e sugira, nesta ordem:
+1. Revisar o projeto inteiro contra o PDF, item por item (requisitos funcionais, técnicos, endpoints exatos, README).
+2. Rodar os 12 cenários do JSON do PDF contra a API em execução e conferir cada resposta.
+3. Estressar a API: requisições simultâneas de agendamento no mesmo horário, entradas inválidas e limites de paginação.
+4. Privacidade (LGPD): o CPF é dado pessoal; conferir que ele não aparece em logs nem em mensagens de erro desnecessariamente.
+5. Diferenciais do PDF, se houver tempo: testes de integração do schema (plano 00, D7), Swagger/OpenAPI e, por último, a tela Angular.
+6. README final: como subir o banco, rodar a aplicação e os testes, decisões, o que faria com mais tempo e uso de IA (esta parte o autor escreve).
 
 ## Stack (não altere versões sem decisão registrada)
 - Java 21, Spring Boot 3.5.16 (Web, Data JPA, Validation), Maven Wrapper
@@ -32,10 +54,11 @@ Nunca pule do spec direto para o código.
 docker compose up -d                 # sobe o banco (na raiz)
 cd backend && ./mvnw test            # roda os testes
 cd backend && ./mvnw spring-boot:run # sobe a aplicação
+./scripts/testar-banco.sh            # testa as regras do banco
 ```
 
 ## Regras do código
-- Schema só por migration do Flyway (`backend/src/main/resources/db/migration`). `ddl-auto` fica em `validate`. Migration já commitada nunca é editada: correção é uma migration nova.
+- Schema só por migration do Flyway (`backend/src/main/resources/db/migration`; massa em `db/seed`). `ddl-auto` fica em `validate`. Migration já commitada nunca é editada: correção é uma migration nova.
 - Camadas: controller (só HTTP, sem regra) → service (orquestra, transação) → domínio (regras puras) → repository.
 - Controllers nunca expõem entidades: DTOs são `record`.
 - Lombok em entidade só com anotações explícitas (`@Getter`, `@NoArgsConstructor(access = PROTECTED)`). Nunca `@Data`, nunca `@Setter` público em entidade.
@@ -43,9 +66,10 @@ cd backend && ./mvnw spring-boot:run # sobe a aplicação
 - "Agora" vem de um `Clock` injetado. Nunca `LocalDateTime.now()` sem `Clock`.
 - Erros saem como `ProblemDetail` com mensagem em português. Erro do cliente nunca vira 500.
 - Todo critério de regra de negócio tem teste com o ID no `@DisplayName` (ex.: `"AG-03: ..."`).
+- Commits: Conventional Commits em português (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`).
 
-## Commits
-Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`), um por tarefa, em português. Não faça commit nem push sem o autor pedir.
+## Comandos manuais ainda disponíveis
+`/plano`, `/tarefas`, `/implementar`, `/revisar` e `/explicar` (em `.claude/commands/`) continuam disponíveis se o autor quiser rodar um passo isolado. `/explicar <arquivo>` é o mais útil para estudo.
 
 ## Registro de uso de IA
 Decisões relevantes vão para `docs/USO-DE-IA.md`: o que foi sugerido, o que o autor decidiu e por quê.
