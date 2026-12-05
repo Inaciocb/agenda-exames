@@ -1,0 +1,28 @@
+# Banco de dados de desenvolvimento.
+# Subir:   docker compose up -d
+# Parar:   docker compose down          (mantém os dados)
+# Zerar:   docker compose down -v       (apaga o volume; o Flyway recria tudo no próximo start)
+services:
+  postgres:
+    # 17 e não 18: o Flyway 11.7 gerenciado pelo Spring Boot 3.5.16 é anterior ao PostgreSQL 18.
+    image: postgres:17-alpine
+    container_name: agenda-exames-db
+    environment:
+      POSTGRES_DB: agenda_exames
+      POSTGRES_USER: agenda
+      POSTGRES_PASSWORD: agenda
+      TZ: America/Sao_Paulo
+    ports:
+      # 5433 no host para não colidir com o PostgreSQL instalado localmente (que usa 5432).
+      - "5433:5432"
+    volumes:
+      # Na imagem 17 os dados ficam em /var/lib/postgresql/data.
+      - agenda-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agenda -d agenda_exames"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  agenda-db-data:
