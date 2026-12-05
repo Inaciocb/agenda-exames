@@ -11,13 +11,13 @@ Cadastrar as salas da clínica e os tipos de exame. A sala diz onde o exame acon
 **Sala**
 | Campo | Obrigatório | Regra |
 |---|---|---|
-| nome | sim | único, não vazio |
+| nome | sim | único, não vazio, até 150 caracteres [Decisão] |
 | ativa | não | padrão `true` [Decisão] |
 
 **Tipo de exame**
 | Campo | Obrigatório | Regra |
 |---|---|---|
-| nome | sim | não vazio |
+| nome | sim | não vazio, até 150 caracteres [Decisão] |
 | duracaoMinutos | sim | inteiro maior que zero |
 
 ## Critérios de aceite
@@ -42,6 +42,10 @@ Dado que existe "Sala RX 1", quando cadastro outra sala "Sala RX 1", então rece
 Dado que existe "Sala RX 1", quando cadastro " sala rx 1 ", então recebo **conflito**. O nome é salvo sem os espaços das pontas.
 *Motivo: para quem agenda, são a mesma sala.*
 
+**SAL-07 Tamanho máximo do nome** [Decisão]
+Quando o nome da sala tem mais de 150 caracteres, então recebo **dados inválidos**.
+*Motivo: é o limite da coluna no banco (V1); sem a regra, o excesso viraria erro interno.*
+
 **TEX-01 Cadastro de tipo de exame**
 Quando cadastro "Ressonância de joelho" com `duracaoMinutos: 40`, então ele é criado e a resposta traz id, nome e duração.
 
@@ -50,6 +54,10 @@ Quando cadastro com `duracaoMinutos` igual a 0, negativo ou ausente, então rece
 
 **TEX-03 Nome obrigatório**
 Quando omito o nome ou envio só espaços, então recebo **dados inválidos**.
+
+**TEX-04 Tamanho máximo do nome** [Decisão]
+Quando o nome do tipo de exame tem mais de 150 caracteres, então recebo **dados inválidos**.
+*Motivo: o mesmo da SAL-07.*
 
 ## Fora de escopo
 Editar, ativar/inativar ou listar salas e tipos. Restringir quais tipos de exame cada sala pode fazer (o enunciado não pede). Exigir nome único para tipo de exame (o enunciado não pede; fica como melhoria).
