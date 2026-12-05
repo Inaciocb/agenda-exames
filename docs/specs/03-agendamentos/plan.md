@@ -79,6 +79,10 @@ Não há `GET /agendamentos/{id}` no PDF; pelo mesmo motivo da sala (plano 01, R
 
 **D7. Resposta.** `AgendamentoResponse(id, paciente{id, nome}, sala{id, nome}, tipoExame{id, nome, duracaoMinutos}, inicio, fim, status, motivoCancelamento)`, com os resumos como records aninhados. O MapStruct monta a resposta dentro da transação do service, porque as associações são `LAZY` e o `open-in-view` está desligado.
 
+**D8. `inicio` sem fuso, lido de forma estrita (AG-10).** `@JsonFormat(lenient = FALSE)` no `inicio`. Achado da revisão da T5: por padrão o Jackson descarta um `Z` final e grava `08:30Z` como 08:30 da clínica, 3 horas fora do pedido, sem erro. Com a leitura estrita, `Z` e offsets viram 400 "Valor inválido para o campo inicio.", como a constituição pede (ISO-8601 sem fuso).
+- Efeito colateral aceito: `"inicio": ""` deixa de virar `null` ("é obrigatório") e passa a sair como "Valor inválido para o campo inicio.". Continua 400 indicando o campo.
+- Alternativa: aceitar e documentar. Descartada: erro silencioso de horário num agendamento.
+
 ## Rastreabilidade
 
 | Critério | Componente | Teste |
@@ -92,7 +96,7 @@ Não há `GET /agendamentos/{id}` no PDF; pelo mesmo motivo da sala (plano 01, R
 | AG-07 | fábrica `agendar` | `AgendamentoTest`, `AgendamentoControllerTest` (422) |
 | AG-08 | fábrica `agendar` + `Clock` | `AgendamentoTest` (antes de agora e igual a agora), `AgendamentoServiceTest` (Clock fixo) |
 | AG-09 | service | `AgendamentoServiceTest` (os três), `AgendamentoControllerTest` (404) |
-| AG-10 | `NovoAgendamentoRequest` | `AgendamentoControllerTest` (cada campo ausente; `inicio` inválido) |
+| AG-10 | `NovoAgendamentoRequest` | `AgendamentoControllerTest` (cada campo ausente; `inicio` inválido ou com fuso, D8) |
 | AG-11 | service + fábrica | uma requisição que viola duas regras para cada par vizinho da ordem: dados inválidos → não encontrado no `AgendamentoControllerTest`; paciente → sala → tipo (404), não encontrado → passado, sala inativa → conflito de sala e conflito de sala → conflito de paciente no `AgendamentoServiceTest`; passado → sala inativa no `AgendamentoTest` |
 | AG-12 | constraints da V1 + `TratadorDeErros` | `scripts/testar-banco.sh` (já cobre a corrida no banco); `AgendamentoConstraintTest` (`@DataJpaTest` real: gravar um conflito por fora do service vira `DataIntegrityViolationException` com o nome `ex_agendamento_*`); `TratadorDeErrosTest` (nome → 409) |
 | MD-02 | entidade | `AgendaExamesApplicationTests` (`validate` da tabela `agendamento`) |
