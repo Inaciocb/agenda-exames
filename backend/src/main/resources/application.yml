@@ -15,6 +15,13 @@ spring:
     # Desliga o Open Session in View: o acesso ao banco fica restrito à camada de service.
     open-in-view: false
 
+  flyway:
+    # Estrutura (db/migration) + massa fictícia do PDF (db/seed). Spec 06:
+    # para um ambiente sem dados fictícios, basta tirar "classpath:db/seed" desta lista.
+    locations:
+      - classpath:db/migration
+      - classpath:db/seed
+
   mvc:
     problemdetails:
       # Erros do próprio Spring (JSON malformado, método não suportado...) também saem no formato RFC 9457.
