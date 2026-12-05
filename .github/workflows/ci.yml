@@ -1,0 +1,99 @@
+# CI do projeto (docs/ci/plan.md).
+# Roda os testes, as regras do banco e a conferência dos requisitos técnicos do PDF.
+
+name: CI
+
+# Quando roda: em todo push na main e em todo pull request (de qualquer branch para qualquer base).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Os jobs só leem o repositório (decisão C2): nenhum deles escreve no GitHub.
+permissions:
+  contents: read
+
+jobs:
+  # ----------------------------------------------------------------------------------------------
+  # Job 1: testes JUnit e regras do banco, contra um PostgreSQL igual ao do docker-compose.yml.
+  # ----------------------------------------------------------------------------------------------
+  testes:
+    runs-on: ubuntu-latest
+    # Limite de tempo: sem ele, um psql ou Maven travado ocuparia o runner por até 6 horas (padrão do GitHub).
+    timeout-minutes: 20
+
+    # Banco de serviço: mesma imagem, banco, usuário, senha, fuso e porta (5433) do docker-compose.yml.
+    # O GitHub só começa os passos depois que o healthcheck (pg_isready) diz que o banco está pronto.
+    # O banco nasce vazio a cada execução; o Flyway aplica V1 e V2 quando os testes sobem o contexto.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: agenda_exames
+          POSTGRES_USER: agenda
+          POSTGRES_PASSWORD: agenda
+          TZ: America/Sao_Paulo
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U agenda -d agenda_exames"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      # Baixa o código do commit que disparou a CI.
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      # Java 21 (Temurin), com cache das dependências do Maven (~/.m2) entre execuções.
+      - name: Instalar o Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Toda a suíte JUnit, como em "cd backend && ./mvnw test". -B: modo batch, sem cores nem barra de progresso.
+      - name: Testes JUnit (./mvnw test)
+        working-directory: backend
+        run: ./mvnw -B test
+
+      # O testar-banco.sh precisa do cliente psql. O runner Ubuntu já o traz; se não trouxer, instala (risco CR3).
+      - name: Garantir o cliente psql
+        run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+
+      # Regras garantidas pelo banco (constraints, concorrência AG-12, massa inicial).
+      # Localmente o script usa "docker exec"; aqui ele fala com o serviço pela porta 5433.
+      - name: Regras do banco (scripts/testar-banco.sh)
+        env:
+          PSQL_BASE: psql -h localhost -p 5433 -U agenda
+          PGPASSWORD: agenda
+        run: ./scripts/testar-banco.sh
+
+      # Se algum passo acima falhar, publica os relatórios do Surefire para baixar e ler o erro de cada teste.
+      - name: Publicar relatórios do Surefire
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: surefire-reports
+          path: backend/target/surefire-reports
+          if-no-files-found: ignore
+
+  # ----------------------------------------------------------------------------------------------
+  # Job 2: requisitos técnicos do PDF que nenhum teste JUnit pega. Roda em paralelo com o job 1.
+  # ----------------------------------------------------------------------------------------------
+  requisitos-do-enunciado:
+    runs-on: ubuntu-latest
+    # Limite de tempo: o script leva segundos.
+    timeout-minutes: 5
+
+    steps:
+      # Baixa o código do commit que disparou a CI.
+      - name: Baixar o código
+        uses: actions/checkout@v7
+
+      # Seções do README que faltam são aviso (⚠️), não falha, até a última tarefa do projeto,
+      # que liga README_ESTRITO=1 aqui (decisão C4; docs/specs/05-agenda-do-dia/tasks.md).
+      - name: Requisitos técnicos do PDF (scripts/verificar-requisitos.sh)
+        run: ./scripts/verificar-requisitos.sh
