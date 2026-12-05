@@ -1,7 +1,6 @@
 package br.com.desafio.agendaexames.comum.erro;
 
 import com.fasterxml.jackson.databind.JsonMappingException;
-import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -127,8 +126,11 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         String detalhe = "O corpo da requisição está malformado ou ilegível.";
-        // Valor de tipo errado num campo (texto no lugar de número, data inválida): diz qual campo.
-        if (ex.getCause() instanceof MismatchedInputException erro && !erro.getPath().isEmpty()) {
+        // Valor inválido num campo de um JSON bem formado (texto no lugar de número, data inválida, número
+        // fora do limite do int): diz qual campo. JsonMappingException cobre MismatchedInputException e o
+        // "out of range" embrulhado pelo Jackson. JSON malformado (JsonParseException) não é JsonMappingException
+        // e fica com a mensagem genérica.
+        if (ex.getCause() instanceof JsonMappingException erro && !erro.getPath().isEmpty()) {
             detalhe = "Valor inválido para o campo " + caminho(erro.getPath()) + ".";
         }
         return handleExceptionInternal(ex, problema(status, TITULO_DADOS_INVALIDOS, detalhe), headers, status, request);

@@ -62,7 +62,7 @@ Na raiz do projeto, com o banco no ar (`docker compose up -d`):
 
 ### Exceção registrada: testes do banco fora do JUnit, por enquanto
 
-A constituição (`docs/specs/00-constituicao.md`, §3) pede testes de integração com o PostgreSQL de verdade, em JUnit, para o que só o banco garante: as constraints, a concorrência (AG-12) e as migrations. **Hoje essa exigência da §3 só está cumprida em parte.** Por causa do prazo de entrega, os testes JUnit do schema (plano 00, decisão D7) foram adiados para o fim do projeto. Eles são a tarefa T2 da feature 00.
+A constituição (`docs/specs/00-constituicao.md`, §3) pede testes de integração com o PostgreSQL de verdade, em JUnit, para o que só o banco garante: as constraints, a concorrência (AG-12) e as migrations. **Hoje essa exigência da §3 só está cumprida em parte.** Por causa do prazo de entrega, os testes JUnit do schema (plano 00, decisão D7) foram adiados para depois do obrigatório. Eles são a tarefa T2 da feature 00.
 
 Até lá, quem verifica o banco é o `scripts/testar-banco.sh`. Ele cria um banco separado (`agenda_teste`), aplica as migrations e roda 36 casos, entre eles:
 - a recusa de cada constraint nomeada (CHECK, UNIQUE e EXCLUDE); as restrições NOT NULL não têm caso próprio;

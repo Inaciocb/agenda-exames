@@ -6,7 +6,7 @@
 #   ./scripts/verificar-requisitos.sh
 #
 # README_ESTRITO=1 faz as seções do README que faltam virarem falha. O padrão (0) as trata como aviso
-# até a última tarefa do projeto (docs/specs/05-agenda-do-dia/tasks.md; decisão C4).
+# até a tarefa "README obrigatório", a última da feature 05 (docs/specs/05-agenda-do-dia/tasks.md; decisão C4).
 
 set -u
 cd "$(dirname "$0")/.."
@@ -104,8 +104,8 @@ fi
 # ------------------------------------------------------------------------------------------------
 echo
 echo "== Stack (PDF: Java, Spring Boot, PostgreSQL, Flyway, Maven, JUnit 5 + Mockito)"
-echo "   As versões exatas (Java 21, Boot 3.5.16) vêm da constituição §12 (docs/specs/00-constituicao.md);"
-echo "   \"sem H2\" decorre do banco PostgreSQL 17 fixado ali."
+echo "   O PDF aceita Java 17, 21 ou 25 e Spring Boot 3 ou 4. Java 21 e Boot 3.5.16 são escolhas da"
+echo "   constituição §12 (docs/specs/00-constituicao.md), dentro disso; \"sem H2\" decorre do PostgreSQL 17 dela."
 
 java=$(grep -oE '<java.version>[^<]+' <<< "$POM_LIMPO" | sed 's/<java.version>//')
 [ "$java" = "21" ] && ok "Java 21 no pom.xml" || falha "Java 21 no pom.xml" "java.version encontrado: '${java:-nenhum}'"
@@ -166,7 +166,7 @@ secao_do_readme() {
     elif [ "$README_ESTRITO" = "1" ]; then
         falha "README: $descricao" "nenhum título do README.md trata disso"
     else
-        aviso "README: $descricao" "nenhum título do README.md trata disso (aviso até a última tarefa do projeto)"
+        aviso "README: $descricao" "nenhum título do README.md trata disso (aviso até a tarefa \"README obrigatório\" da feature 05)"
     fi
 }
 
