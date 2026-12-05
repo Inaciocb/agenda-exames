@@ -2,7 +2,7 @@
 
 Spec: [`spec.md`](spec.md). Plano: [`plan.md`](plan.md).
 
-Versão curta, por prazo de entrega (plano, R13; `docs/USO-DE-IA.md`, D-006). Os testes JUnit do schema (D7) ficam adiados para o fim do projeto; até lá, a verificação do banco é o `scripts/testar-banco.sh`.
+Versão curta, por prazo de entrega (plano, R13; `docs/USO-DE-IA.md`, D-006). Os testes JUnit do schema (D7) ficam adiados para depois do obrigatório, como diferencial; até lá, a verificação do banco é o `scripts/testar-banco.sh`.
 
 - [x] **T1 - Migrations V1 e V2, configuração do Flyway e script de verificação**
   - **Critérios implementados:** MD-01, MD-02, MD-03, MD-04 (inclusive AG-12), MD-05, MD-06 (coluna), MD-07 (índice), MD-08/SEED-01 a SEED-03.
@@ -19,5 +19,6 @@ Versão curta, por prazo de entrega (plano, R13; `docs/USO-DE-IA.md`, D-006). Os
   - **Critérios:** MD-01 a MD-08, com `@DisplayName` por ID; inclui o que hoje não tem verificação nenhuma: MD-02 (via `information_schema`), MD-05, MD-06, MD-07 e SEED-04.
   - **Arquivos:** os da D7 (script de criação dos bancos de teste, `docker-compose.yml`, `application-test.yml`, `BancoDeTesteConfig` e as classes de teste em `br.com.desafio.agendaexames.schema`). Ao terminar, apagar o `scripts/testar-banco.sh` e atualizar o README.
   - **Como verificar:** `./mvnw test` verde duas vezes seguidas; cada caso do script tem um teste equivalente.
-  - **Quando:** no fim do projeto, se houver tempo. Antes de começar, quebrar em tarefas menores, seguindo as subseções D7.1 a D7.4 do plano.
+  - **Quando:** só se houver tempo, depois do obrigatório inteiro, ou seja, depois do PR da 05, que termina com o README obrigatório. É o primeiro diferencial, na branch `feat/00-testes-schema`, e vem antes do ajuste final do README (ordem final no CLAUDE.md). Antes de começar, quebrar em tarefas menores, seguindo as subseções D7.1 a D7.4 do plano.
+  - **Impacto na CI:** ao apagar o `scripts/testar-banco.sh`, ajustar o job `testes` do `.github/workflows/ci.yml` (risco CR5 de `docs/ci/plan.md`).
   - **Commit:** um por tarefa, a definir.
