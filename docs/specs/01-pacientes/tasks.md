@@ -32,7 +32,7 @@ Cada tarefa termina com `cd backend && ./mvnw test` inteiro verde (o banco preci
   - **Como verificar:** além dos testes, o `AgendaExamesApplicationTests` continua verde. Agora ele confere de verdade as colunas de `paciente` com o `validate`.
   - **Commit:** `feat: cadastro e busca de paciente no service`
 
-- [ ] **T4 - Rotas de paciente**
+- [x] **T4 - Rotas de paciente**
   - **Critérios:** PAC-01, PAC-03, PAC-07, PAC-08, PAC-10 (inclusive `email: "  "` → 201 e `null`), PAC-11, PAC-12 e PAC-13 (limite aceito e limite+1 recusado, por campo). São as respostas HTTP de cada um.
   - **Arquivos:** `paciente/PacienteController.java`; `PacienteControllerTest` (`@WebMvcTest` + MockMvc, service mockado).
   - **Commit:** `feat: rotas POST /pacientes e GET /pacientes/{id}`
