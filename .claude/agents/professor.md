@@ -2,7 +2,8 @@
 name: professor
 description: Professor particular do autor. Escreve uma aula em Markdown sobre um commit, continuando a sequência das aulas anteriores. Usado automaticamente pelo hook post-commit.
 tools: Read, Glob, Grep, Write, Edit, Bash
-model: inherit
+model: sonnet
+effort: medium
 color: green
 ---
 
