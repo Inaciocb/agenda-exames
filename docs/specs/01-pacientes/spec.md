@@ -10,11 +10,11 @@ Cadastrar e consultar os pacientes que serão agendados. O CPF identifica o paci
 ## Dados
 | Campo | Obrigatório | Regra |
 |---|---|---|
-| nome | sim | não pode ser vazio nem só espaços |
+| nome | sim | não pode ser vazio nem só espaços; até 150 caracteres [Decisão] |
 | cpf | sim | válido, único, aceito como `00000000000` ou `000.000.000-00`, guardado só com números |
 | dataNascimento | sim | não pode estar no futuro |
-| telefone | não | texto livre |
-| email | não | se informado, precisa ter formato de e-mail [Decisão] |
+| telefone | não | texto livre, até 20 caracteres [Decisão] |
+| email | não | se informado, precisa ter formato de e-mail; até 150 caracteres [Decisão] |
 
 ## Critérios de aceite
 
@@ -49,7 +49,7 @@ Quando omito nome, CPF ou data de nascimento, então recebo **dados inválidos**
 Quando a data de nascimento é posterior a hoje, então recebo **dados inválidos**. Nascimento hoje é aceito. [Decisão]
 
 **PAC-10 Campos opcionais**
-Quando omito telefone e e-mail, o cadastro é aceito e eles voltam como `null`. Quando informo um e-mail sem formato válido (ex.: `ana@`), recebo **dados inválidos**. [Decisão]
+Quando omito telefone e e-mail, ou os envio em branco (`""` ou só espaços), o cadastro é aceito e eles voltam como `null`. Quando informo um e-mail sem formato válido (ex.: `ana@`), recebo **dados inválidos**. [Decisão]
 *Motivo: o enunciado não exige validar o e-mail; a validação é uma regra a mais, barata e que evita dado inútil no cadastro.*
 
 **PAC-11 Buscar paciente existente**
@@ -57,6 +57,10 @@ Dado o paciente 1, quando busco `/pacientes/1`, então recebo seus dados.
 
 **PAC-12 Buscar paciente inexistente**
 Quando busco um id que não existe, então recebo **não encontrado** com a mensagem "Paciente {id} não encontrado".
+
+**PAC-13 Tamanho máximo dos textos** [Decisão]
+Quando o nome tem mais de 150 caracteres, o telefone mais de 20 ou o e-mail mais de 150, então recebo **dados inválidos** indicando o campo.
+*Motivo: são os limites das colunas do banco (V1). Sem esta regra, o excesso chegaria ao banco e viraria erro interno, e não uma resposta clara.*
 
 ## Fora de escopo
 Editar, excluir e listar pacientes. Validar formato de telefone.

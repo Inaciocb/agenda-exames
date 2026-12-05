@@ -54,6 +54,14 @@ Claude (Anthropic), usado como par de programação.
 - **Custo aceito:** a verificação do banco fica fora do `./mvnw test` e depende de rodar o script; MD-02, MD-05, MD-06, MD-07 e SEED-04 ficam sem verificação nenhuma até lá (plano, R13). A MD-02 só passa a ser conferida quando as entidades existirem, porque sem elas o `validate` do Hibernate não tem o que comparar.
 - **Onde a exceção fica registrada:** o revisor apontou que o adiamento contraria a §3 da constituição e sugeriu duas saídas: registrar a exceção na constituição ou explicá-la no README. Escolhi o README (seção "Rodar os testes"), sem alterar a constituição.
 
+### D-007: Limite de tamanho dos textos e opcionais em branco (plano 01 + 02, D7 e D8)
+- **Contexto:** a V1 limita as colunas de texto (nome e e-mail com 150 caracteres, telefone com 20), mas as specs 01 e 02 não falavam disso. Além disso, o `@Email` aceita string vazia.
+- **Sugestão da IA:**
+  - validar no DTO os mesmos limites do banco (`@Size`), com critérios novos nas specs: PAC-13, SAL-07 e TEX-04;
+  - gravar como `null` o telefone e o e-mail enviados em branco.
+- **O que decidi:** aprovei as duas sugestões e as specs 01 e 02 foram atualizadas.
+- **Por quê:** sem o limite, um texto longo chegaria ao banco e viraria erro interno, e não uma resposta clara. Sem a conversão para `null`, um e-mail vazio voltaria como `""`, e não como `null`.
+
 ## Correções feitas nas sugestões da IA
 
 - **Nome de sala com espaços nas pontas (Spec 00, SAL-06):** o rascunho da V1 tinha o índice único da sala só em `lower(nome)`, então o banco aceitaria " Sala RX 1" ao lado de "Sala RX 1". A revisão no Claude Code apontou a falha. Correção: acrescentei `CHECK (nome = btrim(nome))` na tabela `sala`, mantendo o índice em `lower(nome)`. Assim o banco exige o nome já sem espaços; se a aplicação esquecer de removê-los, a gravação é recusada em vez de criar uma duplicata em silêncio.
