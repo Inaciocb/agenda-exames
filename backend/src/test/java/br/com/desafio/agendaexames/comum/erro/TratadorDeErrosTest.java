@@ -95,6 +95,16 @@ class TratadorDeErrosTest {
                 .andExpect(jsonPath("$.detail").value("Já existe paciente com este CPF"));
     }
 
+    @Test
+    @DisplayName("D2: regra de negócio vira 422 com a mensagem da exceção")
+    void regraDeNegocio() throws Exception {
+        mvc.perform(get("/teste/regra-de-negocio"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Regra de negócio"))
+                .andExpect(jsonPath("$.detail").value("A sala 'Sala RX 2' está inativa"));
+    }
+
     // ---------------------------------------------------------------- validação de campos (D3)
 
     @Test
@@ -308,6 +318,11 @@ class TratadorDeErrosTest {
         @GetMapping("/teste/conflito")
         void conflito() {
             throw new ConflitoException("Já existe paciente com este CPF");
+        }
+
+        @GetMapping("/teste/regra-de-negocio")
+        void regraDeNegocio() {
+            throw new RegraDeNegocioException("A sala 'Sala RX 2' está inativa");
         }
 
         @PostMapping("/teste/validacao")

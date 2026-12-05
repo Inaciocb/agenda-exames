@@ -44,6 +44,7 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
     private static final String TITULO_DADOS_INVALIDOS = "Dados inválidos";
     private static final String TITULO_NAO_ENCONTRADO = "Não encontrado";
     private static final String TITULO_CONFLITO = "Conflito";
+    private static final String TITULO_REGRA_DE_NEGOCIO = "Regra de negócio";
 
     /** Constraints do banco (V1) com mensagem própria; as outras recebem uma mensagem genérica (D4). */
     private static final Map<String, String> MENSAGEM_POR_CONSTRAINT = Map.of(
@@ -65,6 +66,12 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ConflitoException.class)
     public ProblemDetail conflito(ConflitoException ex) {
         return problema(HttpStatus.CONFLICT, TITULO_CONFLITO, ex.getMessage());
+    }
+
+    /** 422: os dados estão certos, mas a operação não é permitida (plano 01, D2; specs 03 e 04). */
+    @ExceptionHandler(RegraDeNegocioException.class)
+    public ProblemDetail regraDeNegocio(RegraDeNegocioException ex) {
+        return problema(HttpStatus.UNPROCESSABLE_ENTITY, TITULO_REGRA_DE_NEGOCIO, ex.getMessage());
     }
 
     // ------------------------------------------------------------------ constraints do banco (D4)
