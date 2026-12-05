@@ -4,7 +4,7 @@ Spec: [`spec.md`](spec.md). Plano: [`plan.md`](plan.md).
 
 Versão curta, por prazo de entrega (plano, R13; `docs/USO-DE-IA.md`, D-006). Os testes JUnit do schema (D7) ficam adiados para o fim do projeto; até lá, a verificação do banco é o `scripts/testar-banco.sh`.
 
-- [ ] **T1 - Migrations V1 e V2, configuração do Flyway e script de verificação**
+- [x] **T1 - Migrations V1 e V2, configuração do Flyway e script de verificação**
   - **Critérios implementados:** MD-01, MD-02, MD-03, MD-04 (inclusive AG-12), MD-05, MD-06 (coluna), MD-07 (índice), MD-08/SEED-01 a SEED-03.
   - **Critérios verificados nesta tarefa:** só parte deles. O que cada um tem (ou não tem) de verificação está na R13 do plano. Em resumo: MD-02, MD-05, MD-06, MD-07 e SEED-04 ainda não têm verificação.
   - **Arquivos:**

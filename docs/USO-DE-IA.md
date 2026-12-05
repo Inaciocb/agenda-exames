@@ -52,6 +52,7 @@ Claude (Anthropic), usado como par de programação.
 - **Sugestão da IA:** o desenho completo da D7, em nove tarefas, duas delas escritas por mim.
 - **O que decidi:** adiar os testes JUnit do schema para o fim do projeto, como diferencial. Até lá, o banco é verificado pelo `scripts/testar-banco.sh` (36 casos, inclusive concorrência), que passa a ser commitado. A D7 continua no plano como o desenho aprovado.
 - **Custo aceito:** a verificação do banco fica fora do `./mvnw test` e depende de rodar o script; MD-02, MD-05, MD-06, MD-07 e SEED-04 ficam sem verificação nenhuma até lá (plano, R13). A MD-02 só passa a ser conferida quando as entidades existirem, porque sem elas o `validate` do Hibernate não tem o que comparar.
+- **Onde a exceção fica registrada:** o revisor apontou que o adiamento contraria a §3 da constituição e sugeriu duas saídas: registrar a exceção na constituição ou explicá-la no README. Escolhi o README (seção "Rodar os testes"), sem alterar a constituição.
 
 ## Correções feitas nas sugestões da IA
 
