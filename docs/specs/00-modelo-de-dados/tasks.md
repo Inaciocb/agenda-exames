@@ -1,0 +1,23 @@
+# Tarefas 00: Modelo de dados
+
+Spec: [`spec.md`](spec.md). Plano: [`plan.md`](plan.md).
+
+Versão curta, por prazo de entrega (plano, R13; `docs/USO-DE-IA.md`, D-006). Os testes JUnit do schema (D7) ficam adiados para o fim do projeto; até lá, a verificação do banco é o `scripts/testar-banco.sh`.
+
+- [ ] **T1 - Migrations V1 e V2, configuração do Flyway e script de verificação**
+  - **Critérios implementados:** MD-01, MD-02, MD-03, MD-04 (inclusive AG-12), MD-05, MD-06 (coluna), MD-07 (índice), MD-08/SEED-01 a SEED-03.
+  - **Critérios verificados nesta tarefa:** só parte deles. O que cada um tem (ou não tem) de verificação está na R13 do plano. Em resumo: MD-02, MD-05, MD-06, MD-07 e SEED-04 ainda não têm verificação.
+  - **Arquivos:**
+    - `backend/src/main/resources/db/migration/V1__criar_tabelas.sql` (com `ck_sala_nome_sem_espacos`, D9);
+    - `backend/src/main/resources/db/seed/V2__dados_iniciais.sql`;
+    - `backend/src/main/resources/application.yml` (`ddl-auto: validate`, `open-in-view: false`, `flyway.locations` com `db/migration` e `db/seed`);
+    - `scripts/testar-banco.sh` (MD-03, MD-04, D9 e SEED-01 a SEED-03; ver R13).
+  - **Como verificar:** `docker compose down -v && docker compose up -d`; `./scripts/testar-banco.sh` termina com 0 falhas; `cd backend && ./mvnw test` verde logo depois do `down -v` (o contexto sobe e o Flyway aplica V1 e V2 no banco vazio; sem entidades, o `validate` ainda não confere nenhuma coluna).
+  - **Commit:** `feat: migrations do modelo de dados e massa inicial`
+
+- [ ] **T2 - (Adiada) Testes JUnit do schema, conforme a D7**
+  - **Critérios:** MD-01 a MD-08, com `@DisplayName` por ID; inclui o que hoje não tem verificação nenhuma: MD-02 (via `information_schema`), MD-05, MD-06, MD-07 e SEED-04.
+  - **Arquivos:** os da D7 (script de criação dos bancos de teste, `docker-compose.yml`, `application-test.yml`, `BancoDeTesteConfig` e as classes de teste em `br.com.desafio.agendaexames.schema`). Ao terminar, apagar o `scripts/testar-banco.sh` e atualizar o README.
+  - **Como verificar:** `./mvnw test` verde duas vezes seguidas; cada caso do script tem um teste equivalente.
+  - **Quando:** no fim do projeto, se houver tempo. Antes de começar, quebrar em tarefas menores, seguindo as subseções D7.1 a D7.4 do plano.
+  - **Commit:** um por tarefa, a definir.
