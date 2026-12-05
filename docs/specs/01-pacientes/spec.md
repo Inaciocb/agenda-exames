@@ -11,10 +11,10 @@ Cadastrar e consultar os pacientes que serão agendados. O CPF identifica o paci
 | Campo | Obrigatório | Regra |
 |---|---|---|
 | nome | sim | não pode ser vazio nem só espaços |
-| cpf | sim | válido, único, aceito com ou sem máscara, guardado só com números |
+| cpf | sim | válido, único, aceito como `00000000000` ou `000.000.000-00`, guardado só com números |
 | dataNascimento | sim | não pode estar no futuro |
 | telefone | não | texto livre |
-| email | não | se informado, precisa ter formato de e-mail |
+| email | não | se informado, precisa ter formato de e-mail [Decisão] |
 
 ## Critérios de aceite
 
@@ -34,9 +34,10 @@ Quando cadastro com CPF `111.111.111-11` (ou qualquer sequência repetida), ent�
 **PAC-05 CPF com quantidade errada de dígitos**
 Quando cadastro com CPF de menos de 11 dígitos (ex.: `5299822472`) ou mais de 11, então recebo **dados inválidos**.
 
-**PAC-06 CPF com caracteres estranhos** [Decisão]
-Quando o CPF tiver qualquer caractere além de dígitos, `.` e `-` (ex.: `529a982247-25`), então recebo **dados inválidos**.
-*Motivo: "aceitar máscara" não deve significar "descartar qualquer coisa que não seja número", que aceitaria lixo.*
+**PAC-06 Formatos aceitos para o CPF** [Decisão]
+O CPF é aceito em exatamente dois formatos: só dígitos (`52998224725`) ou com a máscara padrão (`529.982.247-25`). Espaços nas pontas são removidos antes da validação.
+Qualquer outro formato recebe **dados inválidos**: letras (`529a982247-25`), pontuação fora do lugar (`5.2.9-98224725`) ou espaços no meio.
+*Motivo: "com ou sem máscara" significa a máscara do CPF, não qualquer combinação de pontos e hífens. Descartar tudo que não é dígito aceitaria lixo.*
 
 **PAC-07 CPF repetido, com ou sem máscara**
 Dado que existe paciente com CPF `16899535009`, quando cadastro outro com `168.995.350-09`, então recebo **conflito** com a mensagem "Já existe paciente com este CPF".
@@ -48,7 +49,8 @@ Quando omito nome, CPF ou data de nascimento, então recebo **dados inválidos**
 Quando a data de nascimento é posterior a hoje, então recebo **dados inválidos**. Nascimento hoje é aceito. [Decisão]
 
 **PAC-10 Campos opcionais**
-Quando omito telefone e e-mail, o cadastro é aceito e eles voltam como `null`. Quando informo um e-mail sem formato válido (ex.: `ana@`), recebo **dados inválidos**.
+Quando omito telefone e e-mail, o cadastro é aceito e eles voltam como `null`. Quando informo um e-mail sem formato válido (ex.: `ana@`), recebo **dados inválidos**. [Decisão]
+*Motivo: o enunciado não exige validar o e-mail; a validação é uma regra a mais, barata e que evita dado inútil no cadastro.*
 
 **PAC-11 Buscar paciente existente**
 Dado o paciente 1, quando busco `/pacientes/1`, então recebo seus dados.

@@ -28,6 +28,7 @@ então o agendamento é criado com `status: AGENDADO`, `fim: 2027-12-10T08:45:00
 **AG-02 Conflito de horário na mesma sala**
 Dado que a Sala RX 1 tem exame de 08:00 a 08:15, quando agendo o paciente 4 na Sala RX 1 às 08:10,
 então recebo **conflito** com uma mensagem que diz que a sala já tem exame entre 08:00 e 08:15.
+Quando o novo horário colide com mais de um agendamento, a mensagem cita o que começa mais cedo. No exemplo, 08:10 a 08:25 colide com 08:00 a 08:15 e com 08:15 a 08:30, e a mensagem cita 08:00 a 08:15, como o PDF espera. [Decisão]
 
 **AG-03 Encostar não é conflito**
 Dado que a Sala US 1 tem exame de 09:00 a 09:30:
@@ -40,12 +41,13 @@ Dado que a Sala RX 1 tem um agendamento CANCELADO de 08:30 a 08:45, quando agend
 **AG-05 Paciente não pode estar em dois exames ao mesmo tempo**
 Dado que a paciente 3 tem exame na Sala US 1 de 09:00 a 09:30, quando agendo a paciente 3 na Sala TC 1, Tomografia (20 min), às 09:20,
 então recebo **conflito** com uma mensagem que diz que a paciente já tem exame entre 09:00 e 09:30 em outra sala.
+Com mais de um conflito, vale a mesma regra do AG-02: a mensagem cita o que começa mais cedo.
 
 **AG-06 Agendamento cancelado não ocupa o paciente**
 Dado que o paciente 4 só tem um agendamento CANCELADO (08:30 a 08:45), quando agendo o paciente 4 na Sala US 1, Ultrassom, às 08:30, então é aceito.
 
 **AG-07 Sala inativa**
-Quando agendo o paciente 1 na Sala RX 2 (inativa) às 2027-12-10T10:00, então recebo **regra de negócio** com a mensagem "A sala Sala RX 2 está inativa".
+Quando agendo o paciente 1 na Sala RX 2 (inativa) às 2027-12-10T10:00, então recebo **regra de negócio** com a mensagem "A sala 'Sala RX 2' está inativa".
 
 **AG-08 Não agendar no passado**
 Quando agendo com `inicio` anterior ao momento atual (ex.: 2025-01-10T08:00), então recebo **regra de negócio** com a mensagem "Não é permitido agendar no passado".
@@ -63,6 +65,7 @@ Quando uma requisição viola mais de uma regra, a resposta reporta a primeira n
 
 **AG-12 Concorrência**
 Quando duas requisições conflitantes (mesma sala ou mesmo paciente, horários sobrepostos) chegam ao mesmo tempo, então no máximo uma é aceita; a outra recebe **conflito**.
+Este critério só pode ser verificado por teste de integração com o PostgreSQL de verdade (constituição §3).
 
 ## Fora de escopo
 Remarcar ou editar agendamento. Horário de funcionamento da clínica. Compatibilidade entre tipo de exame e sala.
