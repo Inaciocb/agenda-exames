@@ -134,6 +134,16 @@ class TratadorDeErrosTest {
     }
 
     @Test
+    @DisplayName("§6: número fora do limite do campo, num JSON bem formado, vira 400 indicando o campo")
+    void numeroForaDoLimiteNoCorpo() throws Exception {
+        mvc.perform(post("/teste/validacao").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\": \"Ana\", \"numero\": 3000000000}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Dados inválidos"))
+                .andExpect(jsonPath("$.detail").value("Valor inválido para o campo numero."));
+    }
+
+    @Test
     @DisplayName("§6: parâmetro de rota com tipo errado vira 400 em português")
     void parametroDeTipoErrado() throws Exception {
         mvc.perform(get("/teste/numero/abc"))
