@@ -51,8 +51,9 @@ Não há `GET /agendamentos/{id}` no PDF; pelo mesmo motivo da sala (plano 01, R
 - **`versao` (`@Version`) fica para a spec 04**, onde ela tem uso. O `validate` só confere as colunas mapeadas, e o banco preenche `versao` com o `DEFAULT 0`.
 - Fábrica `agendar(paciente, sala, tipoExame, inicio, agora)`: confere passado e sala inativa (D1), calcula `fim = inicio + duracaoMinutos` e nasce `AGENDADO`.
 
-**D4. Consulta de conflito (AG-02 a AG-06).** Duas consultas JPQL no repository, uma por sala e outra por paciente, que devolvem o conflito que **começa mais cedo** (a spec pede citar esse):
-`status <> CANCELADO and inicio < :fim and fim > :inicio order by inicio`, limitada ao primeiro (`findFirst`/`Optional`).
+**D4. Consulta de conflito (AG-02 a AG-06).** Duas consultas JPQL no repository (`@Query`), uma por sala e outra por paciente, que devolvem o conflito que **começa mais cedo** (a spec pede citar esse):
+`status <> CANCELADO and inicio < :fim and fim > :inicio order by inicio limit 1`, devolvendo `Optional`.
+- Alternativa: consulta derivada pelo nome (`findFirstBySalaIdAndStatusNotAndInicioLessThan...`). Descartada na revisão da T3: o nome fica enorme, os parâmetros `inicio` e `fim` têm o mesmo tipo e podem ser trocados sem erro de compilação, e o status ignorado vira parâmetro. Com `@Query`, os parâmetros são nomeados e a regra fica escrita no próprio método.
 - É a mesma condição da sobreposição da spec e do `tsrange '[)'` do banco: encostar não conflita.
 - Alternativa: uma consulta só para os dois casos. Descartada: a mensagem e a prioridade são diferentes (sala antes de paciente, AG-11).
 
@@ -83,7 +84,7 @@ Não há `GET /agendamentos/{id}` no PDF; pelo mesmo motivo da sala (plano 01, R
 | Critério | Componente | Teste |
 |---|---|---|
 | AG-01 | fábrica `agendar`, service, controller | `AgendamentoTest` (fim, status), `AgendamentoServiceTest`, `AgendamentoControllerTest` (201, corpo STRICT) |
-| AG-02 | `primeiroConflitoNaSala`, service | `AgendamentoRepositoryTest` (08:10 cita 08:00–08:15), `AgendamentoServiceTest` (mensagem) |
+| AG-02 | `primeiroConflitoNaSala`, service | `AgendamentoRepositoryTest` (08:10 cita 08:00–08:15; as quatro formas de sobreposição: contém, contido, começa antes, idêntico), `AgendamentoConstraintTest` (ordenação por início, gravando fora de ordem), `AgendamentoServiceTest` (mensagem) |
 | AG-03 | consultas do D4 | `AgendamentoRepositoryTest` (08:30–09:00 e 09:30–09:45 na Sala US 1: sem conflito) |
 | AG-04 | consulta de sala | `AgendamentoRepositoryTest` (Sala RX 1 às 08:30: o cancelado não conta) |
 | AG-05 | `primeiroConflitoDoPaciente`, service | `AgendamentoRepositoryTest`, `AgendamentoServiceTest` (mensagem) |

@@ -12,7 +12,7 @@ Plano: [`plan.md`](plan.md). Branch: `feat/03-agendamentos`. Cada tarefa termina
   - **Arquivos:** `agendamento/StatusAgendamento`, `agendamento/Agendamento`; teste `AgendamentoTest` (JUnit puro).
   - **Commit:** `feat: entidade de agendamento com cálculo do fim`
 
-- [ ] **T3 - Consultas de conflito**
+- [x] **T3 - Consultas de conflito**
   - **Critérios:** AG-02 a AG-06.
   - **Arquivos:** `agendamento/AgendamentoRepository`; teste `AgendamentoRepositoryTest` (`@DataJpaTest` contra o PostgreSQL, só leitura da massa).
   - **Commit:** `feat: consultas de conflito de sala e de paciente`
@@ -30,4 +30,5 @@ Plano: [`plan.md`](plan.md). Branch: `feat/03-agendamentos`. Cada tarefa termina
 - [ ] **T6 - Corrida tratada pelo banco (AG-12)**
   - **Critérios:** AG-12.
   - **Arquivos:** `ex_agendamento_sala` e `ex_agendamento_paciente` no mapa do `TratadorDeErros` (com o plano B do R1, se preciso); testes `AgendamentoConstraintTest` (`@DataJpaTest` real, reinicia a sequência no fim, R2) e caso novo no `TratadorDeErrosTest`.
+  - **Acréscimo da revisão da T3:** o `AgendamentoConstraintTest` também prova a ordenação do D4. Ele grava um agendamento novo, que começa mais cedo que um existente mas foi gravado depois, e confere que a consulta devolve o que começa mais cedo. O `AgendamentoRepositoryTest` só lê e não consegue provar isso, porque na massa a ordem de gravação coincide com a de início.
   - **Commit:** `feat: conflito de agendamento garantido pelo banco vira 409`
