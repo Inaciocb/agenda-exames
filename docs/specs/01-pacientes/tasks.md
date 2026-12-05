@@ -37,11 +37,12 @@ Cada tarefa termina com `cd backend && ./mvnw test` inteiro verde (o banco preci
   - **Arquivos:** `paciente/PacienteController.java`; `PacienteControllerTest` (`@WebMvcTest` + MockMvc, service mockado).
   - **Commit:** `feat: rotas POST /pacientes e GET /pacientes/{id}`
 
-- [ ] **T5 - Cadastro de sala**
+- [x] **T5 - Cadastro de sala**
   - **Critérios:** SAL-01 a SAL-07; MD-02 para a tabela `sala`.
   - **Arquivos:**
     - `sala/`: `Sala`, `SalaRepository` (`existeComNome` com `lower`, D12), `SalaService`, `NovaSalaRequest`, `SalaResponse`, `SalaMapper` e `SalaController`;
-    - testes: `SalaTest`, `SalaServiceTest` e `SalaControllerTest`.
+    - testes: `SalaTest`, `SalaServiceTest`, `SalaControllerTest` e `SalaRepositoryTest`.
+  - **Acréscimo aprovado pelo autor durante a T5:** o `SalaRepositoryTest` (`@DataJpaTest` contra o PostgreSQL de desenvolvimento, só leitura) cobre SAL-05 e SAL-06 na consulta `existeComNome` (D12). Entrou porque nenhum cenário do PDF exercita essa consulta JPQL escrita à mão, que de outro modo só seria testada com Mockito. Detalhes na tabela de componentes e nas R2 e R7 do plano.
   - **Commit:** `feat: cadastro de sala`
 
 - [ ] **T6 - Cadastro de tipo de exame**
