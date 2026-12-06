@@ -2,7 +2,7 @@
 
 Plano: [`plan.md`](plan.md). Branch: `feat/04-status`. Cada tarefa termina com `./mvnw test` inteiro verde e passa pelo revisor antes do commit.
 
-- [ ] **T1 - Máquina de estados no domínio**
+- [x] **T1 - Máquina de estados no domínio**
   - **Critérios:** ST-01 a ST-10, ST-14 (a parte do domínio).
   - **Arquivos:** `StatusAgendamento` (transições permitidas), `Agendamento.mudarStatus`; teste `AgendamentoTest` (JUnit puro).
   - **Commit:** `feat: máquina de estados do agendamento`
