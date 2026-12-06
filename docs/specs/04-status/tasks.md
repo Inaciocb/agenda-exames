@@ -7,7 +7,7 @@ Plano: [`plan.md`](plan.md). Branch: `feat/04-status`. Cada tarefa termina com `
   - **Arquivos:** `StatusAgendamento` (transições permitidas), `Agendamento.mudarStatus`; teste `AgendamentoTest` (JUnit puro).
   - **Commit:** `feat: máquina de estados do agendamento`
 
-- [ ] **T2 - Mudanças simultâneas e liberação do horário no banco**
+- [x] **T2 - Mudanças simultâneas e liberação do horário no banco**
   - **Critérios:** MD-06, ST-13.
   - **Arquivos:** `@Version` em `Agendamento`; handler 409 de `OptimisticLockingFailureException` no `TratadorDeErros`; testes `MudancaDeStatusBancoTest` (PostgreSQL real, limpa o que grava, R1) e caso novo no `TratadorDeErrosTest`.
   - **Commit:** `feat: trava otimista nas mudanças de status`

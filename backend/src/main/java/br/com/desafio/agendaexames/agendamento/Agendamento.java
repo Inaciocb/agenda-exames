@@ -15,6 +15,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -25,7 +26,7 @@ import java.util.stream.Collectors;
 /**
  * Agendamento de um exame (spec 03). Mapeia a tabela "agendamento" da V1.
  * Sem setters: nasce pela fábrica {@link #agendar}, que aplica as regras puras da criação (plano 03, D1 a D3).
- * A coluna "versao" só é mapeada na spec 04, onde a trava otimista tem uso; até lá, o banco a preenche com 0.
+ * A coluna "versao" é a trava otimista das mudanças simultâneas (MD-06; plano 04, D4).
  */
 @Entity
 @Table(name = "agendamento")
@@ -63,6 +64,14 @@ public class Agendamento {
     /** Só preenchido quando o status é CANCELADO (spec 04). */
     @Column(name = "motivo_cancelamento", length = 500)
     private String motivoCancelamento;
+
+    /**
+     * Trava otimista (MD-06): o Hibernate grava com "WHERE id = ? AND versao = ?" e soma 1. Se outra transação
+     * gravou antes, nenhuma linha é alterada e a gravação é recusada. Nunca é alterada pelo código.
+     */
+    @Version
+    @Column(name = "versao", nullable = false)
+    private Long versao;
 
     private Agendamento(Paciente paciente, Sala sala, TipoExame tipoExame, LocalDateTime inicio) {
         this.paciente = paciente;

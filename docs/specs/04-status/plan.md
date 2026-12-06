@@ -71,11 +71,12 @@ Corpo: `{"status": "CANCELADO", "motivoCancelamento": "Paciente desistiu"}`.
 | ST-08, ST-09 | `mudarStatus` | `AgendamentoTest` (null, vazio, espaços; motivo fora do cancelamento) |
 | ST-11 | service | `AgendamentoServiceTest`, `AgendamentoControllerTest` (404) |
 | ST-12 | DTO + `TratadorDeErros` | `AgendamentoControllerTest` (ausente, "ADIADO"), `TratadorDeErrosTest` (enum genérico) |
-| ST-13 | banco (`WHERE status <> 'CANCELADO'`) | `MudancaDeStatusBancoTest` (cancelar o 1 e gravar outro no mesmo horário da sala) |
+| ST-13 | banco (`WHERE status <> 'CANCELADO'`) | `MudancaDeStatusBancoTest` (um agendamento criado pelo teste: o mesmo horário é recusado enquanto está ativo e aceito depois de cancelado) |
 | ST-14 | entidade + `@Valid` + service | `AgendamentoTest` (final → transição → motivo), `AgendamentoControllerTest` (dados inválidos antes de não encontrado), `AgendamentoServiceTest` (não encontrado antes das regras) |
 | MD-06 | `@Version` + `TratadorDeErros` | `MudancaDeStatusBancoTest` (duas sessões leem o mesmo agendamento; a segunda gravação é recusada), `TratadorDeErrosTest` (409) |
 
 ## Riscos
-- **R1. Testes que gravam no banco real.** O MD-06 só é provado com duas transações de verdade, que comitam. O `MudancaDeStatusBancoTest` grava num agendamento criado por ele mesmo, apaga no fim e reinicia a sequência (como o R2 do plano 03), sem tocar a massa.
+- **R4. MD-06 em duas partes.** A recusa da trava é provada no repositório (`MudancaDeStatusBancoTest`) e o 409, no `TratadorDeErrosTest`. Na T3, o service não captura a exceção: ela sai no commit do proxy `@Transactional` e chega ao tratador. Não há teste HTTP de duas requisições simultâneas (como o R5 do plano 03).
+- **R1. Testes que gravam no banco real.** O MD-06 só é provado com duas transações de verdade, que comitam. O `MudancaDeStatusBancoTest` grava em agendamentos criados por ele mesmo, apaga só esses ids no fim e reinicia a sequência (como o R2 do plano 03), sem tocar a massa.
 - **R2. REALIZADO antes do horário do exame.** Aceito: a spec põe fora de escopo. Fica como melhoria no README.
 - **R3. Trava só na janela da requisição (D4).** Um cliente com dados antigos ainda sobrescreve uma mudança feita minutos antes, desde que a transição seja permitida pela tabela. As transições restritas reduzem o estrago: um status final nunca é alterado.

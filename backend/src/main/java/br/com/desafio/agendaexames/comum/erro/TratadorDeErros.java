@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -112,6 +113,17 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
         log.warn("Gravação abortada pelo banco por disputa de trava: {}", ex.getClass().getSimpleName());
         return problema(HttpStatus.CONFLICT, TITULO_CONFLITO,
                 "Outra operação disputou os mesmos dados ao mesmo tempo. Tente de novo.");
+    }
+
+    /**
+     * Trava otimista (MD-06; plano 04, D4): outra requisição alterou o mesmo registro entre a leitura e a gravação.
+     * A segunda alteração é recusada em vez de sobrescrever a primeira sem aviso.
+     * Premissa da mensagem: só o Agendamento tem @Version. Se outra entidade ganhar, a mensagem precisa mudar.
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ProblemDetail alteracaoSimultanea(OptimisticLockingFailureException ex) {
+        return problema(HttpStatus.CONFLICT, TITULO_CONFLITO,
+                "O agendamento foi alterado por outra requisição ao mesmo tempo. Consulte e tente de novo.");
     }
 
     // ------------------------------------------------------------------ erro inesperado (rede de segurança 2)
