@@ -1,10 +1,12 @@
 package br.com.desafio.agendaexames.comum.erro;
 
 import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -21,6 +23,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -114,6 +117,17 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
                 "Outra operação disputou os mesmos dados ao mesmo tempo. Tente de novo.");
     }
 
+    /**
+     * Trava otimista (MD-06; plano 04, D4): outra requisição alterou o mesmo registro entre a leitura e a gravação.
+     * A segunda alteração é recusada em vez de sobrescrever a primeira sem aviso.
+     * Premissa da mensagem: só o Agendamento tem @Version. Se outra entidade ganhar, a mensagem precisa mudar.
+     */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ProblemDetail alteracaoSimultanea(OptimisticLockingFailureException ex) {
+        return problema(HttpStatus.CONFLICT, TITULO_CONFLITO,
+                "O agendamento foi alterado por outra requisição ao mesmo tempo. Consulte e tente de novo.");
+    }
+
     // ------------------------------------------------------------------ erro inesperado (rede de segurança 2)
 
     /** Só para defeito da aplicação: o detalhe vai para o log, nunca para a resposta. */
@@ -145,7 +159,7 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
         // "out of range" embrulhado pelo Jackson. JSON malformado (JsonParseException) não é JsonMappingException
         // e fica com a mensagem genérica.
         if (ex.getCause() instanceof JsonMappingException erro && !erro.getPath().isEmpty()) {
-            detalhe = "Valor inválido para o campo " + caminho(erro.getPath()) + ".";
+            detalhe = "Valor inválido para o campo " + caminho(erro.getPath()) + "." + valoresAceitos(erro);
         }
         return handleExceptionInternal(ex, problema(status, TITULO_DADOS_INVALIDOS, detalhe), headers, status, request);
     }
@@ -209,6 +223,17 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(status, detalhe);
         problema.setTitle(titulo);
         return problema;
+    }
+
+    /** " Valores aceitos: A, B." quando o campo é um enum (ST-12; plano 04, D5); vazio nos outros casos. */
+    private static String valoresAceitos(JsonMappingException erro) {
+        if (erro instanceof InvalidFormatException formato && formato.getTargetType() != null
+                && formato.getTargetType().isEnum()) {
+            return Arrays.stream(formato.getTargetType().getEnumConstants())
+                    .map(constante -> ((Enum<?>) constante).name())
+                    .collect(Collectors.joining(", ", " Valores aceitos: ", "."));
+        }
+        return "";
     }
 
     /** Caminho do campo no JSON, por exemplo "numero" ou "paciente.nome". */

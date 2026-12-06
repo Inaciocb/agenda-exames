@@ -26,6 +26,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,7 +40,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Cadastro de agendamento (spec 03; plano 03, D1 a D6). Mockito nos repositórios, mapper real e Clock fixo.
+ * Cadastro de agendamento (spec 03; plano 03, D1 a D6) e mudança de status (spec 04; plano 04, D2). Mockito nos repositórios, mapper real e Clock fixo.
  * Os ids e nomes seguem a massa inicial do PDF.
  */
 @ExtendWith(MockitoExtension.class)
@@ -245,5 +247,113 @@ class AgendamentoServiceTest {
         assertThatThrownBy(() -> service.agendar(new NovoAgendamentoRequest(1L, 1L, 1L, dia10(8, 0))))
                 .hasMessage("A sala 'Sala RX 1' já tem um exame entre 08:00 e 08:15");
         verify(agendamentos, never()).primeiroConflitoDoPaciente(anyLong(), any(), any());
+    }
+
+    // ---------------------------------------------------------------- mudança de status (spec 04; plano 04, D2)
+
+    /** Um agendamento da massa, no status pedido, levado até lá por transições válidas. */
+    private Agendamento agendamentoDaMassa(Long id, StatusAgendamento status) {
+        Agendamento agendamento = comId(Agendamento.agendar(ana, salaRx1, raioX, dia10(8, 0),
+                LocalDateTime.now(RELOGIO)), id);
+        if (status == StatusAgendamento.CONFIRMADO) {
+            agendamento.mudarStatus(StatusAgendamento.CONFIRMADO, null);
+        } else if (status == StatusAgendamento.CANCELADO) {
+            agendamento.mudarStatus(StatusAgendamento.CANCELADO, "Paciente pediu para remarcar");
+        }
+        return agendamento;
+    }
+
+    @Test
+    @DisplayName("ST-01: confirmar o agendamento 1 devolve id 1 e status CONFIRMADO, gravado com saveAndFlush")
+    void confirmar() {
+        Agendamento agendamento = agendamentoDaMassa(1L, StatusAgendamento.AGENDADO);
+        when(agendamentos.findById(1L)).thenReturn(Optional.of(agendamento));
+        List<StatusAgendamento> statusNaGravacao = new ArrayList<>();
+        when(agendamentos.saveAndFlush(agendamento)).thenAnswer(chamada -> {
+            statusNaGravacao.add(agendamento.getStatus());
+            return agendamento;
+        });
+
+        AgendamentoResponse resposta = service.mudarStatus(1L,
+                new MudarStatusRequest(StatusAgendamento.CONFIRMADO, null));
+
+        assertThat(resposta.id()).isEqualTo(1L);
+        assertThat(resposta.status()).isEqualTo(StatusAgendamento.CONFIRMADO);
+        assertThat(resposta.motivoCancelamento()).isNull();
+        assertThat(statusNaGravacao).as("gravado uma vez, já com o status novo").containsExactly(StatusAgendamento.CONFIRMADO);
+    }
+
+    @Test
+    @DisplayName("ST-02: cancelar com motivo devolve o motivo na resposta")
+    void cancelarComMotivo() {
+        Agendamento agendamento = agendamentoDaMassa(3L, StatusAgendamento.AGENDADO);
+        when(agendamentos.findById(3L)).thenReturn(Optional.of(agendamento));
+        when(agendamentos.saveAndFlush(agendamento)).thenReturn(agendamento);
+
+        AgendamentoResponse resposta = service.mudarStatus(3L,
+                new MudarStatusRequest(StatusAgendamento.CANCELADO, "Paciente desistiu"));
+
+        assertThat(resposta.status()).isEqualTo(StatusAgendamento.CANCELADO);
+        assertThat(resposta.motivoCancelamento()).isEqualTo("Paciente desistiu");
+    }
+
+    @Test
+    @DisplayName("ST-03: realizar o agendamento 2 (CONFIRMADO)")
+    void realizarConfirmado() {
+        Agendamento agendamento = agendamentoDaMassa(2L, StatusAgendamento.CONFIRMADO);
+        when(agendamentos.findById(2L)).thenReturn(Optional.of(agendamento));
+        when(agendamentos.saveAndFlush(agendamento)).thenReturn(agendamento);
+
+        AgendamentoResponse resposta = service.mudarStatus(2L,
+                new MudarStatusRequest(StatusAgendamento.REALIZADO, null));
+
+        assertThat(resposta.status()).isEqualTo(StatusAgendamento.REALIZADO);
+    }
+
+    @Test
+    @DisplayName("ST-04: cancelar o agendamento 2 (CONFIRMADO) com motivo")
+    void cancelarConfirmado() {
+        Agendamento agendamento = agendamentoDaMassa(2L, StatusAgendamento.CONFIRMADO);
+        when(agendamentos.findById(2L)).thenReturn(Optional.of(agendamento));
+        when(agendamentos.saveAndFlush(agendamento)).thenReturn(agendamento);
+
+        AgendamentoResponse resposta = service.mudarStatus(2L,
+                new MudarStatusRequest(StatusAgendamento.CANCELADO, "Equipamento em manutenção"));
+
+        assertThat(resposta.status()).isEqualTo(StatusAgendamento.CANCELADO);
+        assertThat(resposta.motivoCancelamento()).isEqualTo("Equipamento em manutenção");
+    }
+
+    @Test
+    @DisplayName("ST-05: o agendamento 4 (CANCELADO) para CONFIRMADO é recusado e nada é gravado")
+    void canceladoEFinal() {
+        when(agendamentos.findById(4L)).thenReturn(Optional.of(agendamentoDaMassa(4L, StatusAgendamento.CANCELADO)));
+
+        assertThatThrownBy(() -> service.mudarStatus(4L, new MudarStatusRequest(StatusAgendamento.CONFIRMADO, null)))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("CANCELADO é um status final e não pode ser alterado");
+        verify(agendamentos, never()).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("ST-08: o agendamento 3 para CANCELADO sem motivo é recusado e nada é gravado")
+    void cancelarSemMotivo() {
+        when(agendamentos.findById(3L)).thenReturn(Optional.of(agendamentoDaMassa(3L, StatusAgendamento.AGENDADO)));
+
+        assertThatThrownBy(() -> service.mudarStatus(3L, new MudarStatusRequest(StatusAgendamento.CANCELADO, null)))
+                .isInstanceOf(RegraDeNegocioException.class)
+                .hasMessage("O cancelamento exige um motivo");
+        verify(agendamentos, never()).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("ST-11/ST-14: agendamento inexistente é não encontrado, antes das regras (CANCELADO sem motivo)")
+    void naoEncontradoAntesDasRegras() {
+        when(agendamentos.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.mudarStatus(99L, new MudarStatusRequest(StatusAgendamento.CANCELADO, null)))
+                .isInstanceOf(NaoEncontradoException.class)
+                .hasMessage("Agendamento 99 não encontrado");
+        verify(agendamentos, never()).saveAndFlush(any());
     }
 }

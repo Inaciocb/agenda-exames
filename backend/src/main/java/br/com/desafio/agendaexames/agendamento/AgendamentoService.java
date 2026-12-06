@@ -15,7 +15,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-/** Caso de uso de agendamento (spec 03): agendar um exame. */
+/** Casos de uso de agendamento: agendar um exame (spec 03) e mudar o status (spec 04). */
 @Service
 public class AgendamentoService {
 
@@ -71,6 +71,23 @@ public class AgendamentoService {
                 });
 
         return mapper.paraResposta(agendamentos.saveAndFlush(novo));
+    }
+
+    /**
+     * Muda o status (spec 04), na ordem do ST-14. Os dados inválidos já foram recusados pelo @Valid do controller.
+     * 1. o agendamento existe (404, ST-11);
+     * 2. as regras da máquina de estados, na entidade (422, ST-05 a ST-10; plano 04, D2).
+     * Grava com saveAndFlush: se outra requisição mudou o mesmo agendamento, o @Version recusa aqui (MD-06).
+     * A exceção não é capturada: o TratadorDeErros responde 409 (plano 04, D4 e R4).
+     */
+    @Transactional
+    public AgendamentoResponse mudarStatus(Long id, MudarStatusRequest request) {
+        Agendamento agendamento = agendamentos.findById(id)
+                .orElseThrow(() -> new NaoEncontradoException("Agendamento " + id + " não encontrado"));
+
+        agendamento.mudarStatus(request.status(), request.motivoCancelamento());
+
+        return mapper.paraResposta(agendamentos.saveAndFlush(agendamento));
     }
 
     /** "08:00 e 08:15", como nas mensagens do PDF (plano 03, D6). */
