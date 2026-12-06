@@ -60,6 +60,8 @@ Não há `GET /agendamentos/{id}` no PDF; pelo mesmo motivo da sala (plano 01, R
 **D5. Concorrência (AG-12).** A consulta do D4 não basta sozinha: duas requisições simultâneas podem passar pela consulta antes de gravar. As constraints `EXCLUDE` da V1 recusam a segunda gravação.
 - O service grava com `saveAndFlush`, dentro da transação, para a violação aparecer no service e virar `DataIntegrityViolationException`.
 - O `TratadorDeErros` traduz `ex_agendamento_sala` em 409 "A sala já tem um exame nesse horário" e `ex_agendamento_paciente` em 409 "O paciente já tem um exame nesse horário". Sem os horários: a mensagem do banco não é usada (plano 01, D4).
+- **Deadlock (achado da revisão da T6):** numa corrida exata, o PostgreSQL pode abortar uma das transações com deadlock (40P01) em vez de violação de exclusão (23P01). O Spring entrega `CannotAcquireLockException`; o `TratadorDeErros` traduz qualquer `PessimisticLockingFailureException` em 409 "Outra operação disputou os mesmos dados ao mesmo tempo. Tente de novo.", para não virar 500. Sem teste ponta a ponta (R5): a janela é de microssegundos.
+- A leitura do nome na mensagem (R1) só vale para `SQLException` com SQLState 23P01.
 - Alternativa: trava pessimista (`SELECT ... FOR UPDATE`) ou isolamento `SERIALIZABLE`. Descartadas: o banco já garante a regra com as constraints da V1 (constituição §8), sem travar a tabela.
 
 **D6. Mensagens.** Seguem o PDF e a spec:
@@ -103,7 +105,8 @@ Não há `GET /agendamentos/{id}` no PDF; pelo mesmo motivo da sala (plano 01, R
 
 ## Riscos
 - **R1. Nome da constraint de exclusão.** O código 23P01 (violação de exclusão) pode não ter o nome extraído pelo Hibernate 6.6, como os 23505 e 23514 têm. Sem o nome, a corrida cairia no 409 genérico, que ainda é correto, mas sem a mensagem clara. O `AgendamentoConstraintTest` confere isso no banco real; se o nome vier nulo, o `TratadorDeErros` passa a ler o nome da mensagem do PostgreSQL (`violates exclusion constraint "..."`).
+  - **Confirmado na T6:** o Hibernate 6.6 entrega o nome nulo para o 23P01. A extração foi para `comum.erro.NomeDaConstraint`, usada pelo `TratadorDeErros` e pelo `AgendamentoConstraintTest`. Ela tenta primeiro o nome do Hibernate e só depois a mensagem, da qual tira só o nome, nunca os valores.
 - **R2. Ids gastos por testes que gravam (R7 do plano 01).** O `AgendamentoConstraintTest` grava e falha. O `nextval` do `IDENTITY` não volta no rollback. Por isso o teste reinicia a sequência de `agendamento` no fim (`setval` para o maior id, que não é desfeito pelo rollback). O `AgendamentoRepositoryTest` só lê.
 - **R3. Exame que atravessa a meia-noite.** A mensagem usa só `HH:mm`. Um conflito de 23:50 a 00:20 sairia "entre 23:50 e 00:20", sem a data. Aceito: nenhum cenário do PDF passa da meia-noite, e o horário de funcionamento está fora de escopo.
 - **R4. Segundos e frações no `inicio`.** O PDF usa `HH:mm:ss` com segundos zerados. A API aceita qualquer `LocalDateTime` válido, inclusive com segundos. A spec não pede arredondar, então o valor é gravado como veio.
-- **R5. Concorrência ponta a ponta.** Não há teste JUnit com duas requisições HTTP simultâneas: a corrida é garantida pelo banco (testada no `testar-banco.sh`) e a tradução para 409, pelo `AgendamentoConstraintTest`. O teste de estresse com requisições simultâneas está previsto no item 3 da revisão final do CLAUDE.md.
+- **R5. Concorrência ponta a ponta.** Não há teste JUnit com duas requisições HTTP simultâneas: a corrida é garantida pelo banco (testada no `testar-banco.sh`); o nome extraído no banco real, pelo `AgendamentoConstraintTest`; e a tradução para 409, pelo `TratadorDeErrosTest`. O teste de estresse com requisições simultâneas está previsto no item 3 da revisão final do CLAUDE.md.
