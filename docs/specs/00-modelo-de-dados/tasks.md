@@ -31,8 +31,8 @@ Versão curta, por prazo de entrega (plano, R13; `docs/USO-DE-IA.md`, D-006). Os
     - [x] **T2.2 - Constraints CHECK e UNIQUE (MD-03)**
       - Um `@Test` por caso de cada constraint `ck_`/`uk_` da rastreabilidade (uma violação por transação; ajuste A7), conferindo o nome da constraint.
       - Commit: `test: constraints CHECK e UNIQUE do schema (MD-03)`
-    - [ ] **T2.3 - Constraints de exclusão, corrida e fim gravado (MD-04, MD-05)**
-      - AG-02 a AG-06, ST-13 em SQL puro; AG-12 com duas threads, `CountDownLatch` e `@Timeout`; MD-05.
+    - [x] **T2.3 - Constraints de exclusão, corrida e fim gravado (MD-04, MD-05)**
+      - AG-02 a AG-06, ST-13 em SQL puro; AG-12 com duas conexões, a B numa thread separada e espera com limite (A8); MD-05.
       - Commit: `test: constraints de exclusão, corrida entre gravações e fim gravado (MD-04, MD-05)`
     - [ ] **T2.4 - Massa inicial e banco sem massa (SEED-01 a SEED-04)**
       - SEED-01 campo a campo contra o PDF; SEED-02 próximos ids; SEED-04 em `agenda_teste_sem_seed` pela API do Flyway (D7.4).
