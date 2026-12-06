@@ -20,6 +20,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.stream.Collectors;
 
 /**
  * Agendamento de um exame (spec 03). Mapeia a tabela "agendamento" da V1.
@@ -89,5 +90,33 @@ public class Agendamento {
             throw new RegraDeNegocioException("A sala '" + sala.getNome() + "' está inativa");
         }
         return new Agendamento(paciente, sala, tipoExame, inicio);
+    }
+
+    /**
+     * Muda o status (spec 04). Confere, nesta ordem (ST-14; plano 04, D2):
+     * 1. status atual final (ST-05, ST-06);
+     * 2. transição fora da tabela, inclusive para o mesmo status (ST-07, ST-10);
+     * 3. cancelamento sem motivo útil (ST-08);
+     * 4. motivo preenchido fora do cancelamento (ST-09).
+     * Motivo vazio ou só com espaços conta como ausente; o motivo é guardado sem os espaços das pontas (D3).
+     */
+    public void mudarStatus(StatusAgendamento novo, String motivo) {
+        if (status.isFinal()) {
+            throw new RegraDeNegocioException(status + " é um status final e não pode ser alterado");
+        }
+        if (!status.permitidos().contains(novo)) {
+            String permitidas = status.permitidos().stream().map(Enum::name).collect(Collectors.joining(", "));
+            throw new RegraDeNegocioException(
+                    "Transição de " + status + " para " + novo + " não permitida. Permitidas: " + permitidas);
+        }
+        boolean temMotivo = motivo != null && !motivo.isBlank();
+        if (novo == StatusAgendamento.CANCELADO && !temMotivo) {
+            throw new RegraDeNegocioException("O cancelamento exige um motivo");
+        }
+        if (novo != StatusAgendamento.CANCELADO && temMotivo) {
+            throw new RegraDeNegocioException("O motivo só pode ser informado no cancelamento");
+        }
+        this.status = novo;
+        this.motivoCancelamento = temMotivo ? motivo.strip() : null;
     }
 }
