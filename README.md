@@ -140,9 +140,51 @@ Cada decisão está no `plan.md` da sua feature (`docs/specs/<feature>/plan.md`)
 - **Mensagens com a data** quando um exame atravessa a meia-noite (hoje saem só com `HH:mm`).
 - **Documentação OpenAPI/Swagger** e a **tela Angular** da agenda do dia (diferenciais do PDF).
 
+## O projeto e os testes, hoje
+
+O projeto é uma API REST para a agenda de exames de uma clínica de diagnóstico por imagem. Ela cadastra pacientes, salas e tipos de exame; agenda exames sem deixar dois exames se sobreporem na mesma sala ou para o mesmo paciente; controla o status de cada agendamento (agendado, confirmado, realizado, cancelado), com as trocas permitidas e o motivo obrigatório no cancelamento; e mostra a agenda do dia, com filtros e paginação. A parte obrigatória do enunciado está completa; os diferenciais (Swagger/OpenAPI, a tela Angular e os testes JUnit do schema) ainda não foram feitos.
+
+Resultado da última execução completa, com o banco no ar e partindo da massa inicial:
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Testes JUnit (domínio, services, controllers, banco real, rotas e os 12 cenários do PDF) | `cd backend && ./mvnw test` | 308 testes, 0 falhas, 0 erros |
+| Regras garantidas pelo banco (constraints e corrida entre duas gravações) | `./scripts/testar-banco.sh` | 36 casos, 0 falhas |
+| Requisitos técnicos do PDF e seções do README | `./scripts/verificar-requisitos.sh` | 23 ok, 0 falhas, 0 avisos |
+
+Os três rodam na CI em todo pull request. O que cada grupo de testes cobre está em [O que os testes cobrem](#o-que-os-testes-cobrem).
+
 ## Uso de IA
 
-<!-- Seção escrita pelo autor. -->
+- Primeiramente, antes de arranjar o framework de desenvolvimento com agentes de IA, eu defini quais seriam as versões das stacks especificadas na descrição da tarefa. A discussão foi com o Claude, ponderando compatibilidades entre as stacks exigidas, evitar últimas versões para focar em compatibilidade, etc. Chegamos na conclusão da combinação mencionada no topo do README. Exemplo: **D-001:** o motivo do Boot 3.5.16 foi o PDF exigir JUnit 5, e o Boot 4 traz JUnit 6. Além disso, **a IA sugeriu o Boot 4.1 e eu decidi contra, porque queria usar o Junit 5 que o pdf pedia.**
+
+- Após isso, **decidi usar o SDD**, mencionado na primeira etapa da entrevista técnica como a boa prática de uso de IA na Animati. Focando na “accountability” onde o programador responsável responde por cada linha entregue, independente de quem tenha escrito. Levei a sério os princípios do SDD que estão se tornando consolidados na era de agentes de IA.
+
+- Specs como fonte de verdade, elaborar uma constituição, quebrar as specs em tarefas.
+
+O esquema ficou assim:
+
+<img src="docs/img/uso-de-ia/1-esquema-sdd.png" alt="Esquema do SDD: antes do código, montar a equipe de IA e construir uma feature por vez" width="560">
+
+Com esse arranjo, a partir da descrição do desafio, é feita uma constituição e as specs, depois os planos e a quebra deles em tarefas, as tarefas são os commits.
+
+Com os arquivos para o SDD montado, decidi 100% sozinho qual esquema de agentes e quais poderes eles teriam, não quis delegar essa tarefa exclusivamente à IA. Um diagrama feito pelo claude mostra como o fluxo de trabalho funcionou:
+
+<img src="docs/img/uso-de-ia/2-fluxo-de-trabalho.png" alt="Fluxo de trabalho: programador, revisor, hook do Git e professor, com o autor no meio do ciclo" width="640">
+
+Nenhum agente commita ou faz merge, eles me ajudam a gerar boas mensagens de commit com base no git flow.
+
+O revisor é instruido a tentar encontrar defeitos, o que acontecia em mais ou menos 1/3 dos casos. Ele não podia elogiar (não precisava perder tempo/tokens com isso).
+
+Para que eu atendesse ao requisito de “saber explicar o código” da ementa do desafio, eu criei um terceiro agente que ficava esperando o hook de um commit acontecer e ele gerava uma “aula/relatório” do código todo para que eu sempre possa estar a par da evolução da codebase, mesmo que o revisor já tenha aprovado e vários testes tenham rodado. Outra vantagem disso é poder voltar no tempo com facilidade e ler o que um commit faz, o que facilita muito “se encontrar” nos momentos do código. Além disso, tem um relatório/aulas do esquema inteiro do projeto.
+
+<img src="docs/img/uso-de-ia/3-pasta-das-aulas.png" alt="Pasta das aulas: 1-visao-geral-e-temas, 2-aulas-dos-commits e INDICE.md" width="380">
+
+Aqui ficou a disposição das permissões dos agentes:
+
+<img src="docs/img/uso-de-ia/4-permissoes-dos-agentes.png" alt="Tabela de permissões do programador, do revisor, do professor e do autor" width="760">
+
+O uso de IA foi este, para produzir codigo e manter o projeto no escopo do pedido, garantindo as regras de negócio.
 
 O registro detalhado (o que a IA sugeriu, o que eu decidi e por quê) está em [`docs/USO-DE-IA.md`](docs/USO-DE-IA.md).
 
