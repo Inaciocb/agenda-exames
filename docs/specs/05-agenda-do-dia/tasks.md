@@ -9,7 +9,7 @@ As tarefas T4 a T6 foram definidas antes do plano, junto com a CI (`docs/ci/plan
   - **Arquivos:** `AgendamentoRepository.agendaDoDia`; teste `AgendaDoDiaRepositoryTest` (`@DataJpaTest` real; lê a massa; o caso do AGD-06 grava com rollback e reinicia a sequência).
   - **Commit:** `feat: consulta da agenda do dia com filtros opcionais`
 
-- [ ] **T2 - Service da agenda e resposta paginada**
+- [x] **T2 - Service da agenda e resposta paginada**
   - **Critérios:** AGD-06 a AGD-09.
   - **Arquivos:** `comum/PaginaResponse`, `AgendamentoService.agendaDoDia`; teste `AgendamentoServiceTest` (Mockito).
   - **Commit:** `feat: agenda do dia paginada no service`
