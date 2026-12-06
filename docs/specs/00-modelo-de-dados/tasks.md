@@ -28,8 +28,8 @@ Versão curta, por prazo de entrega (plano, R13; `docs/USO-DE-IA.md`, D-006). Os
       - Testes: `MD-01`, `MD-06` (coluna), `MD-07` (índice).
       - Verificar: `docker compose down -v && docker compose up -d`; `./mvnw test` verde duas vezes seguidas.
       - Commit: `test: banco de teste separado e testes das migrations (MD-01, MD-06, MD-07)`
-    - [ ] **T2.2 - Constraints CHECK e UNIQUE (MD-03)**
-      - Um teste por constraint `ck_`/`uk_` da rastreabilidade (parametrizado onde há vários casos, uma violação por transação), conferindo o nome da constraint.
+    - [x] **T2.2 - Constraints CHECK e UNIQUE (MD-03)**
+      - Um `@Test` por caso de cada constraint `ck_`/`uk_` da rastreabilidade (uma violação por transação; ajuste A7), conferindo o nome da constraint.
       - Commit: `test: constraints CHECK e UNIQUE do schema (MD-03)`
     - [ ] **T2.3 - Constraints de exclusão, corrida e fim gravado (MD-04, MD-05)**
       - AG-02 a AG-06, ST-13 em SQL puro; AG-12 com duas threads, `CountDownLatch` e `@Timeout`; MD-05.
@@ -38,6 +38,6 @@ Versão curta, por prazo de entrega (plano, R13; `docs/USO-DE-IA.md`, D-006). Os
       - SEED-01 campo a campo contra o PDF; SEED-02 próximos ids; SEED-04 em `agenda_teste_sem_seed` pela API do Flyway (D7.4).
       - Commit: `test: massa inicial e banco sem massa (SEED-01 a SEED-04)`
     - [ ] **T2.5 - Troca do script pelos testes JUnit**
-      - Apagar `scripts/testar-banco.sh`; tirar os passos dele do `ci.yml`; atualizar README (rodar os testes, "Exceção registrada", tabela de resultados, "com mais tempo"), `CLAUDE.md` (comandos), R13 deste plano e CR5 de `docs/ci/plan.md`.
+      - Apagar `scripts/testar-banco.sh`; tirar os passos dele do `ci.yml`; atualizar a coluna "Teste" da rastreabilidade do plano (A7); atualizar README (rodar os testes, "Exceção registrada", tabela de resultados, "com mais tempo"), `CLAUDE.md` (comandos), R13 deste plano e CR5 de `docs/ci/plan.md`.
       - Verificar: cada caso do script tem teste equivalente (tabela no PR); `./scripts/verificar-requisitos.sh` com `README_ESTRITO=1` verde.
       - Commit: `chore: testes JUnit do schema no lugar do testar-banco.sh`
