@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotNull;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -295,6 +297,39 @@ class TratadorDeErrosTest {
                 .andExpect(semTextoDoBanco());
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "ex_agendamento_sala     | A sala já tem um exame nesse horário",
+            "ex_agendamento_paciente | O paciente já tem um exame nesse horário"})
+    @DisplayName("AG-12: violação de exclusão do agendamento vira 409 com mensagem própria, sem os horários do banco")
+    void violacaoDeExclusaoDoAgendamento(String constraint, String mensagem) throws Exception {
+        mvc.perform(get("/teste/exclusao").param("constraint", constraint))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Conflito"))
+                .andExpect(jsonPath("$.detail").value(mensagem))
+                .andExpect(content().string(not(containsString("2027-12-10"))));
+    }
+
+    @Test
+    @DisplayName("AG-12: mensagem com o padrão de exclusão, mas de outro SQLState, não é lida (vira 409 genérico)")
+    void padraoDeExclusaoEmOutroErro() throws Exception {
+        mvc.perform(get("/teste/exclusao").param("constraint", "ex_agendamento_sala").param("sqlState", "23502"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("A operação conflita com dados já existentes."));
+    }
+
+    @Test
+    @DisplayName("AG-12: corrida que termina em deadlock no banco vira 409, nunca 500")
+    void deadlockNaCorrida() throws Exception {
+        mvc.perform(get("/teste/deadlock"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Conflito"))
+                .andExpect(jsonPath("$.detail").value("Outra operação disputou os mesmos dados ao mesmo tempo. Tente de novo."))
+                .andExpect(semTextoDoBanco());
+    }
+
     // ---------------------------------------------------------------- controller só deste teste
 
     record ExemploRequest(
@@ -348,6 +383,26 @@ class TratadorDeErrosTest {
         @GetMapping("/teste/inesperado")
         void inesperado() {
             throw new IllegalStateException("detalhe interno que não pode vazar");
+        }
+
+        /**
+         * Simula a violação de exclusão (23P01) como o Hibernate 6.6 a entrega: sem o nome na
+         * ConstraintViolationException, só na mensagem do PostgreSQL (plano 03, R1).
+         */
+        @GetMapping("/teste/exclusao")
+        void exclusao(@RequestParam String constraint, @RequestParam(defaultValue = "23P01") String sqlState) {
+            SQLException doBanco = new SQLException("ERROR: conflicting key value violates exclusion constraint \""
+                    + constraint + "\"\n  Detail: Key (sala_id, tsrange(inicio, fim, '[)'::text))="
+                    + "(1, [\"2027-12-10 08:05:00\",\"2027-12-10 08:20:00\")) conflicts with existing key.", sqlState);
+            throw new DataIntegrityViolationException("could not execute statement",
+                    new ConstraintViolationException("could not execute statement", doBanco, null));
+        }
+
+        /** Simula o deadlock (40P01) que o Spring traduz para CannotAcquireLockException. */
+        @GetMapping("/teste/deadlock")
+        void deadlock() {
+            throw new org.springframework.dao.CannotAcquireLockException("could not execute statement",
+                    new SQLException("ERROR: deadlock detected. Detail: Key (cpf)=(16899535009)", "40P01"));
         }
 
         /** Simula o que o Spring Data entrega quando o PostgreSQL recusa a gravação. */
