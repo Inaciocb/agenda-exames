@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -330,6 +331,17 @@ class TratadorDeErrosTest {
                 .andExpect(semTextoDoBanco());
     }
 
+    @Test
+    @DisplayName("MD-06: alteração simultânea recusada pela trava otimista vira 409, nunca 500")
+    void alteracaoSimultanea() throws Exception {
+        mvc.perform(get("/teste/alteracao-simultanea"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Conflito"))
+                .andExpect(jsonPath("$.detail").value(
+                        "O agendamento foi alterado por outra requisição ao mesmo tempo. Consulte e tente de novo."));
+    }
+
     // ---------------------------------------------------------------- controller só deste teste
 
     record ExemploRequest(
@@ -396,6 +408,12 @@ class TratadorDeErrosTest {
                     + "(1, [\"2027-12-10 08:05:00\",\"2027-12-10 08:20:00\")) conflicts with existing key.", sqlState);
             throw new DataIntegrityViolationException("could not execute statement",
                     new ConstraintViolationException("could not execute statement", doBanco, null));
+        }
+
+        /** Simula o que o Spring Data entrega quando o @Version recusa a gravação. */
+        @GetMapping("/teste/alteracao-simultanea")
+        void alteracaoSimultanea() {
+            throw new ObjectOptimisticLockingFailureException("Agendamento", 1L);
         }
 
         /** Simula o deadlock (40P01) que o Spring traduz para CannotAcquireLockException. */
