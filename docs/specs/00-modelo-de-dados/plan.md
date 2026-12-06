@@ -154,6 +154,16 @@ A coluna "Teste" traz os nomes dos testes JUnit da D7, que estão **adiados** (R
     - MD-05, MD-06 (coluna), MD-07 e SEED-04: ficam para a T2.
   - Os riscos R8 a R12 só passam a valer quando a D7 for implementada.
 
+## Retomada da T2 (06/12/2026, depois do obrigatório)
+
+A D7 continua valendo. Quando ela foi escrita, não havia entidades nem API; hoje há, e alguns critérios já ganharam teste JUnit em outras features. Ajustes:
+
+- **A1. MD-02 sem teste via `information_schema`.** O `AgendaExamesApplicationTests` (`MD-02: o contexto sobe com ddl-auto=validate...`) já é a "verificação definitiva" prevista na R1: o Hibernate confere cada entidade contra as tabelas. Alternativa descartada: escrever também a consulta a `information_schema`, que conferiria o que planejamos, e não o que a aplicação usa.
+- **A2. MD-06 só a coluna.** A recusa da segunda mudança já tem teste no banco real (`MudancaDeStatusBancoTest`). Aqui fica só `MD-06: coluna versao existe, é NOT NULL e começa em 0`.
+- **A3. CI cria os bancos de teste com o mesmo arquivo SQL (CR5).** O serviço do GitHub Actions não monta arquivos do repositório; um passo com `psql -f docker/postgres/init/01-bancos-de-teste.sql` roda antes do `./mvnw test`. Um arquivo só cria os bancos nos dois ambientes. Alternativa descartada: repetir os `CREATE DATABASE` no YAML, que viraria uma segunda fonte.
+- **A4. Testes existentes continuam no banco de desenvolvimento.** Só as classes novas do pacote `schema` usam o perfil `test` (`agenda_teste`). Mover os testes antigos ficaria fora do escopo da T2.
+- **A5. Sobreposição com testes já existentes.** `AgendamentoConstraintTest` e `MudancaDeStatusBancoTest` já provam parte da MD-04 (EXCLUDE e ST-13) pelo JPA. Os testes da T2 provam a mesma regra no nível do schema, com SQL puro e o nome da constraint, como o script faz hoje: são eles que substituem o `testar-banco.sh` caso a caso.
+
 ## Decisões aprovadas pelo autor
 1. **D7/R6**: testes de integração em JUnit 5 contra o PostgreSQL do docker compose, no banco `agenda_teste`, sem Testcontainers e sem dependência nova. O `scripts/testar-banco.sh` pode ser apagado quando os testes cobrirem os mesmos casos.
 2. **D6/R2**: a MD-06 nesta feature entrega só a coluna `versao`. A recusa da alteração simultânea, com `@Version`, é testada na Spec 04.
