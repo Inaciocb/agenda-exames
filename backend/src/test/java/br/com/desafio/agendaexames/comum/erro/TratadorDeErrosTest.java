@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.ServletWebRequest;
@@ -206,10 +207,20 @@ class TratadorDeErrosTest {
     }
 
     @Test
-    @DisplayName("§6: outro erro do Spring sem tratamento próprio mantém o status e ganha mensagem genérica em português")
-    void redeDeSegurancaDoSpring() throws Exception {
-        // Parâmetro obrigatório ausente: o TratadorDeErros não sobrescreve esse caso de propósito.
+    @DisplayName("AGD-11: parâmetro obrigatório ausente vira 400 dizendo qual parâmetro (plano 05, D6)")
+    void parametroObrigatorioAusente() throws Exception {
         mvc.perform(get("/teste/parametro-obrigatorio"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Dados inválidos"))
+                .andExpect(jsonPath("$.detail").value("O parâmetro data é obrigatório."));
+    }
+
+    @Test
+    @DisplayName("§6: outro erro 400 do Spring sem tratamento próprio mantém o status e ganha mensagem genérica em português")
+    void redeDeSegurancaDoSpring() throws Exception {
+        // Cabeçalho obrigatório ausente: o TratadorDeErros não sobrescreve esse caso de propósito.
+        mvc.perform(get("/teste/cabecalho-obrigatorio"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
                 .andExpect(jsonPath("$.title").value("Dados inválidos"))
@@ -398,6 +409,11 @@ class TratadorDeErrosTest {
 
         @GetMapping("/teste/numero/{id}")
         String numero(@PathVariable Long id) {
+            return "ok";
+        }
+
+        @GetMapping("/teste/cabecalho-obrigatorio")
+        String cabecalhoObrigatorio(@RequestHeader("X-Origem") String origem) {
             return "ok";
         }
 

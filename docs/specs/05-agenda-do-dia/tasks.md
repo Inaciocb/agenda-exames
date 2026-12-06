@@ -14,7 +14,7 @@ As tarefas T4 a T6 foram definidas antes do plano, junto com a CI (`docs/ci/plan
   - **Arquivos:** `comum/PaginaResponse`, `AgendamentoService.agendaDoDia`; teste `AgendamentoServiceTest` (Mockito).
   - **Commit:** `feat: agenda do dia paginada no service`
 
-- [ ] **T3 - Rota GET /agendamentos**
+- [x] **T3 - Rota GET /agendamentos**
   - **Critérios:** AGD-01, AGD-08, AGD-11 no HTTP.
   - **Arquivos:** `AgendamentoController`; parâmetro ausente, valores aceitos do enum e validação de parâmetros no `TratadorDeErros`; testes `AgendamentoControllerTest` e `TratadorDeErrosTest`.
   - **Commit:** `feat: rota GET /agendamentos (agenda do dia)`

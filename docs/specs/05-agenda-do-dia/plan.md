@@ -39,7 +39,8 @@ Parâmetros: `data` (obrigatório, `yyyy-MM-dd`), `salaId`, `status`, `page` (pa
 **D3. Ordem fixa: `inicio`, depois `id` (AGD-06).** O service monta o `PageRequest` com `Sort.by("inicio", "id")`. A API não aceita `sort` do cliente: o PDF pede a ordem pelo início, e o desempate pelo id deixa a paginação estável.
 
 **D4. Paginação (AGD-07, AGD-08).**
-- `page` padrão 0, `size` padrão 20; `page` < 0, `size` < 1 ou `size` > 100 → 400 indicando o parâmetro (`@Min`/`@Max` com `@Validated` no controller).
+- `page` padrão 0, `size` padrão 20; `page` < 0, `size` < 1 ou `size` > 100 → 400 indicando o parâmetro. Os limites são inclusivos: `size` 1 e 100 são aceitos.
+- `@Min`/`@Max` direto nos `@RequestParam`, **sem** `@Validated` na classe: o Spring MVC 6.1+ valida sozinho e lança `HandlerMethodValidationException`, que o `TratadorDeErros` transforma em 400 com `campos`. Alternativa descartada (achado da revisão da T3): `@Validated` na classe. Ele troca o mecanismo pelo do Spring AOP, que lança `ConstraintViolationException`; ela cairia no 500 genérico.
 - Deslocamento grande demais (`page × size` acima do maior `int`, o limite do Hibernate): 400 "A página pedida está além do limite.", em vez de 500. Não está na spec; decorre da constituição §6 (erro do cliente nunca vira 500).
 - Página depois da última: `conteudo: []`, com os totais certos (como o Spring Data devolve).
 
