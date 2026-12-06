@@ -67,6 +67,6 @@ Parâmetros: `data` (obrigatório, `yyyy-MM-dd`), `salaId`, `status`, `page` (pa
 | MD-07 | `idx_agendamento_inicio` (V1) | já coberto pela 00 (`testar-banco.sh`) |
 
 ## Riscos
-- **R1. `:param is null` com o PostgreSQL.** Parâmetro nulo sem tipo pode dar erro de tipo no driver. O `AgendaDoDiaRepositoryTest` roda no banco real com e sem cada filtro; se falhar, troca para `Specification`.
+- **R1. `:param is null` com o PostgreSQL.** Parâmetro nulo sem tipo pode dar erro de tipo no driver. O `AgendaDoDiaRepositoryTest` roda no banco real com e sem cada filtro; se falhar, troca para `Specification`. **Resolvido na T1:** funciona com o Hibernate 6.6 e o PostgreSQL 17, com e sem cada filtro.
 - **R2. Testes que gravam.** O teste de desempate (AGD-06) grava dois agendamentos com o mesmo início. Usa a transação de teste (rollback) e reinicia a sequência no fim (R2 do plano 03).
 - **R3. `size` máximo 100.** Uma agenda de dia com mais de 100 exames exige mais de uma página. Aceito: é o propósito da paginação.
