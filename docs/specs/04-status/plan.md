@@ -46,7 +46,7 @@ Corpo: `{"status": "CANCELADO", "motivoCancelamento": "Paciente desistiu"}`.
 - "Sem motivo útil" (ST-08) = ausente, vazio ou só espaços, igual ao `btrim(...) <> ''` do `ck_agendamento_motivo`.
 - "Preenchido" (ST-09) = tem algum caractere que não é espaço. `""` ou `"  "` numa transição que não é cancelamento é tratado como ausente e aceito, e grava `null` (o `ck_agendamento_motivo` exige `NULL` fora do cancelamento).
 - O motivo é gravado sem os espaços das pontas (`strip`).
-- Limite de 500 caracteres (coluna da V1): `@Size(max = 500)` no DTO, 400 com o campo.
+- Limite de 500 caracteres (coluna da V1): `@Size(max = 500)` no DTO, 400 com o campo. O limite vale para o texto enviado, antes de tirar os espaços das pontas: um motivo de 500 caracteres úteis cercado de espaços é recusado. Caso de borda aceito.
 
 **D4. Mudanças simultâneas (MD-06): `@Version` na coluna `versao`.**
 - O Hibernate grava com `UPDATE ... WHERE id = ? AND versao = ?`. Se duas transações leem a mesma versão, a segunda grava zero linhas e o Spring lança `ObjectOptimisticLockingFailureException`.
@@ -65,7 +65,7 @@ Corpo: `{"status": "CANCELADO", "motivoCancelamento": "Paciente desistiu"}`.
 
 | Critério | Componente | Teste |
 |---|---|---|
-| ST-01 a ST-04 | `mudarStatus` | `AgendamentoTest` (transições válidas; motivo guardado), `AgendamentoServiceTest`, `AgendamentoControllerTest` (200, corpo) |
+| ST-01 a ST-04 | `mudarStatus` | `AgendamentoTest` (transições válidas; motivo guardado), `AgendamentoServiceTest` (as quatro; ST-01 confere o status no momento da gravação), `AgendamentoControllerTest` (200, corpo) |
 | ST-05, ST-06 | `mudarStatus` | `AgendamentoTest` (cada destino a partir de cada final) |
 | ST-07, ST-10 | enum + `mudarStatus` | `AgendamentoTest` (toda transição fora da tabela, com a mensagem) |
 | ST-08, ST-09 | `mudarStatus` | `AgendamentoTest` (null, vazio, espaços; motivo fora do cancelamento) |
@@ -76,7 +76,7 @@ Corpo: `{"status": "CANCELADO", "motivoCancelamento": "Paciente desistiu"}`.
 | MD-06 | `@Version` + `TratadorDeErros` | `MudancaDeStatusBancoTest` (duas sessões leem o mesmo agendamento; a segunda gravação é recusada), `TratadorDeErrosTest` (409) |
 
 ## Riscos
-- **R4. MD-06 em duas partes.** A recusa da trava é provada no repositório (`MudancaDeStatusBancoTest`) e o 409, no `TratadorDeErrosTest`. Na T3, o service não captura a exceção: ela sai no commit do proxy `@Transactional` e chega ao tratador. Não há teste HTTP de duas requisições simultâneas (como o R5 do plano 03).
+- **R4. MD-06 em duas partes.** A recusa da trava é provada no repositório (`MudancaDeStatusBancoTest`) e o 409, no `TratadorDeErrosTest`. Na T3, o service grava com `saveAndFlush`: a recusa acontece no flush, ainda dentro do método, e o service não a captura, então ela chega ao tratador. Não há teste HTTP de duas requisições simultâneas (como o R5 do plano 03).
 - **R1. Testes que gravam no banco real.** O MD-06 só é provado com duas transações de verdade, que comitam. O `MudancaDeStatusBancoTest` grava em agendamentos criados por ele mesmo, apaga só esses ids no fim e reinicia a sequência (como o R2 do plano 03), sem tocar a massa.
 - **R2. REALIZADO antes do horário do exame.** Aceito: a spec põe fora de escopo. Fica como melhoria no README.
 - **R3. Trava só na janela da requisição (D4).** Um cliente com dados antigos ainda sobrescreve uma mudança feita minutos antes, desde que a transição seja permitida pela tabela. As transições restritas reduzem o estrago: um status final nunca é alterado.

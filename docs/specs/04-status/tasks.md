@@ -12,8 +12,8 @@ Plano: [`plan.md`](plan.md). Branch: `feat/04-status`. Cada tarefa termina com `
   - **Arquivos:** `@Version` em `Agendamento`; handler 409 de `OptimisticLockingFailureException` no `TratadorDeErros`; testes `MudancaDeStatusBancoTest` (PostgreSQL real, limpa o que grava, R1) e caso novo no `TratadorDeErrosTest`.
   - **Commit:** `feat: trava otimista nas mudanças de status`
 
-- [ ] **T3 - Service de mudança de status**
-  - **Critérios:** ST-01 a ST-11, ST-14.
+- [x] **T3 - Service de mudança de status**
+  - **Critérios:** ST-01 a ST-05, ST-08, ST-11 e ST-14 (não encontrado antes das regras). ST-06, ST-07, ST-09 e ST-10 são regras puras, testadas só no `AgendamentoTest` (T1): o service só repassa a exceção da entidade, e os casos do ST-05 e do ST-08 já provam isso.
   - **Arquivos:** `MudarStatusRequest`, `AgendamentoService.mudarStatus`; teste `AgendamentoServiceTest` (Mockito).
   - **Commit:** `feat: service de mudança de status`
 
