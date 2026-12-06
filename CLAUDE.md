@@ -54,7 +54,7 @@ Para cada feature (ou par de features):
       - as decisões do plano, cada uma com o motivo em uma linha;
       - os achados do revisor ao longo da feature, com o que foi corrigido e o que ficou em aberto, e por quê;
       - o resultado final do `./mvnw test`.
-      A descrição termina com a linha de atribuição: `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
+      A descrição **nunca** leva linha de atribuição à IA ("Generated with Claude Code", "Co-Authored-By: Claude" ou similar), nem nos commits. Decisão do autor.
    2. Passe ao autor os comandos, nesta ordem:
       - `git push -u origin feat/<features>`
       - `gh pr create --base main --head feat/<features> --title "<título>" --body "$(cat <<'EOF' ... EOF)"`, com a descrição dentro do heredoc;
