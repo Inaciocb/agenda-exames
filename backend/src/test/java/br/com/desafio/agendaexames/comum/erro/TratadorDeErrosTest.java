@@ -157,6 +157,15 @@ class TratadorDeErrosTest {
     }
 
     @Test
+    @DisplayName("ST-12: valor fora de um enum vira 400 indicando o campo e listando os valores aceitos")
+    void valorForaDoEnum() throws Exception {
+        mvc.perform(post("/teste/enum").contentType(MediaType.APPLICATION_JSON).content("{\"cor\": \"ROXO\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Dados inválidos"))
+                .andExpect(jsonPath("$.detail").value("Valor inválido para o campo cor. Valores aceitos: AZUL, VERDE."));
+    }
+
+    @Test
     @DisplayName("§6: parâmetro de rota com tipo errado vira 400 em português")
     void parametroDeTipoErrado() throws Exception {
         mvc.perform(get("/teste/numero/abc"))
@@ -349,6 +358,11 @@ class TratadorDeErrosTest {
             @NotNull(message = "deve ser informado") Integer numero) {
     }
 
+    enum Cor { AZUL, VERDE }
+
+    record ExemploComEnum(Cor cor) {
+    }
+
     @RestController
     static class ControllerDeTeste {
 
@@ -370,6 +384,11 @@ class TratadorDeErrosTest {
         @GetMapping("/teste/regra-de-negocio")
         void regraDeNegocio() {
             throw new RegraDeNegocioException("A sala 'Sala RX 2' está inativa");
+        }
+
+        @PostMapping("/teste/enum")
+        String comEnum(@RequestBody ExemploComEnum request) {
+            return "ok";
         }
 
         @PostMapping("/teste/validacao")
