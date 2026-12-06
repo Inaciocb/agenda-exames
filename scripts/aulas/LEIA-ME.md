@@ -1,9 +1,13 @@
 # Aulas automáticas
 
 A cada commit, o Git roda o hook `post-commit`, que chama `gerar-aula.sh` em segundo plano.
-O script usa o agente `professor` do Claude Code para escrever uma aula sobre o commit,
-em `docs/aulas/aula-NN-<commit>.md`, e a converte para PDF. As aulas seguem uma sequência:
-o professor lê o `docs/aulas/INDICE.md` e as aulas anteriores antes de escrever a próxima.
+O script usa o agente `professor` do Claude Code para escrever uma aula sobre o commit e a converte para PDF:
+- PDF: `docs/aulas/2-aulas-dos-commits/<pasta>/NN-<assunto>-<commit>.pdf`;
+- Markdown: `docs/aulas/2-aulas-dos-commits/md/<pasta>/NN-<assunto>-<commit>.md`.
+
+A `<pasta>` vem da branch (`feat/03-agendamentos` → `feature-03-agendamentos`; outras trocam `/` por `-`).
+O número é o maior "Aula N" já escrito, mais um. As aulas seguem uma sequência:
+o professor lê o `docs/aulas/INDICE.md` (o roteiro de estudo) e as aulas anteriores antes de escrever a próxima.
 
 As aulas são material de estudo pessoal: a pasta `docs/aulas/` está no `.gitignore`.
 
