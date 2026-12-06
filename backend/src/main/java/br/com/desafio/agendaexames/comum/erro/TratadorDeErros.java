@@ -1,11 +1,11 @@
 package br.com.desafio.agendaexames.comum.erro;
 
 import com.fasterxml.jackson.databind.JsonMappingException;
-import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -22,7 +22,6 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -44,11 +43,18 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
     private static final String TITULO_DADOS_INVALIDOS = "Dados inválidos";
     private static final String TITULO_NAO_ENCONTRADO = "Não encontrado";
     private static final String TITULO_CONFLITO = "Conflito";
+    private static final String TITULO_REGRA_DE_NEGOCIO = "Regra de negócio";
 
-    /** Constraints do banco (V1) com mensagem própria; as outras recebem uma mensagem genérica (D4). */
+    /**
+     * Constraints do banco (V1) com mensagem própria; as outras recebem uma mensagem genérica (D4).
+     * As duas de agendamento cobrem a corrida entre requisições simultâneas (plano 03, D5): sem horário,
+     * porque a mensagem do banco não é usada.
+     */
     private static final Map<String, String> MENSAGEM_POR_CONSTRAINT = Map.of(
             "uk_paciente_cpf", "Já existe paciente com este CPF",
-            "uk_sala_nome", "Já existe sala com este nome");
+            "uk_sala_nome", "Já existe sala com este nome",
+            "ex_agendamento_sala", "A sala já tem um exame nesse horário",
+            "ex_agendamento_paciente", "O paciente já tem um exame nesse horário");
 
     // ------------------------------------------------------------------ categorias da constituição (D2)
 
@@ -67,6 +73,12 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
         return problema(HttpStatus.CONFLICT, TITULO_CONFLITO, ex.getMessage());
     }
 
+    /** 422: os dados estão certos, mas a operação não é permitida (plano 01, D2; specs 03 e 04). */
+    @ExceptionHandler(RegraDeNegocioException.class)
+    public ProblemDetail regraDeNegocio(RegraDeNegocioException ex) {
+        return problema(HttpStatus.UNPROCESSABLE_ENTITY, TITULO_REGRA_DE_NEGOCIO, ex.getMessage());
+    }
+
     // ------------------------------------------------------------------ constraints do banco (D4)
 
     /**
@@ -76,7 +88,7 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
      */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail violacaoDeIntegridade(DataIntegrityViolationException ex) {
-        String constraint = nomeDaConstraint(ex);
+        String constraint = NomeDaConstraint.de(ex);
         if (constraint != null && MENSAGEM_POR_CONSTRAINT.containsKey(constraint)) {
             return problema(HttpStatus.CONFLICT, TITULO_CONFLITO, MENSAGEM_POR_CONSTRAINT.get(constraint));
         }
@@ -90,14 +102,16 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
         return problema(HttpStatus.CONFLICT, TITULO_CONFLITO, "A operação conflita com dados já existentes.");
     }
 
-    /** O Hibernate guarda o nome da constraint violada; o Spring o embrulha numa DataIntegrityViolationException. */
-    private static String nomeDaConstraint(Throwable ex) {
-        for (Throwable causa = ex; causa != null; causa = causa.getCause()) {
-            if (causa instanceof ConstraintViolationException violacao && violacao.getConstraintName() != null) {
-                return violacao.getConstraintName().toLowerCase(Locale.ROOT);
-            }
-        }
-        return null;
+    /**
+     * Corrida que termina em deadlock (40P01) em vez de violação de exclusão (23P01): nas constraints EXCLUDE,
+     * duas transações simultâneas podem inserir antes de conferir e esperar uma pela outra. O PostgreSQL aborta
+     * uma delas. É o mesmo conflito do AG-12 visto por outro caminho, e erro do cliente nunca vira 500 (plano 03, D5).
+     */
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ProblemDetail travaNoBanco(PessimisticLockingFailureException ex) {
+        log.warn("Gravação abortada pelo banco por disputa de trava: {}", ex.getClass().getSimpleName());
+        return problema(HttpStatus.CONFLICT, TITULO_CONFLITO,
+                "Outra operação disputou os mesmos dados ao mesmo tempo. Tente de novo.");
     }
 
     // ------------------------------------------------------------------ erro inesperado (rede de segurança 2)
