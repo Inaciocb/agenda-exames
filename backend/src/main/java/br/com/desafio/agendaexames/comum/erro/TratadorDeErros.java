@@ -17,9 +17,11 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -167,8 +169,38 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleTypeMismatch(
             TypeMismatchException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        String detalhe = "Valor inválido para o parâmetro " + ex.getPropertyName() + ".";
+        String detalhe = "Valor inválido para o parâmetro " + ex.getPropertyName() + "." + valoresAceitos(ex.getRequiredType());
         return handleExceptionInternal(ex, problema(status, TITULO_DADOS_INVALIDOS, detalhe), headers, status, request);
+    }
+
+    /** Parâmetro obrigatório ausente, como a data da agenda (AGD-11; plano 05, D6). */
+    @Override
+    protected ResponseEntity<Object> handleMissingServletRequestParameter(
+            MissingServletRequestParameterException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String detalhe = "O parâmetro " + ex.getParameterName() + " é obrigatório.";
+        return handleExceptionInternal(ex, problema(status, TITULO_DADOS_INVALIDOS, detalhe), headers, status, request);
+    }
+
+    /**
+     * Limites de parâmetros da rota (@Min/@Max em @RequestParam, como page e size da agenda: AGD-08; plano 05, D6).
+     * Sai com "campos", no mesmo formato da validação do corpo. O nome em "campos" é o do parâmetro Java, igual
+     * ao do HTTP enquanto os @RequestParam não renomearem o parâmetro (hoje nenhum renomeia).
+     */
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        List<CampoInvalido> campos = ex.getParameterValidationResults().stream()
+                .flatMap(resultado -> resultado.getResolvableErrors().stream()
+                        .map(erro -> new CampoInvalido(resultado.getMethodParameter().getParameterName(),
+                                erro.getDefaultMessage())))
+                .toList();
+        if (status.is5xxServerError()) {
+            // Falha na validação do valor de retorno: defeito da aplicação, não do cliente (rede de segurança 1).
+            return handleExceptionInternal(ex, null, headers, status, request);
+        }
+        ProblemDetail corpo = problema(status, TITULO_DADOS_INVALIDOS, "Um ou mais parâmetros são inválidos.");
+        corpo.setProperty("campos", campos);
+        return handleExceptionInternal(ex, corpo, headers, status, request);
     }
 
     @Override
@@ -227,9 +259,13 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
 
     /** " Valores aceitos: A, B." quando o campo é um enum (ST-12; plano 04, D5); vazio nos outros casos. */
     private static String valoresAceitos(JsonMappingException erro) {
-        if (erro instanceof InvalidFormatException formato && formato.getTargetType() != null
-                && formato.getTargetType().isEnum()) {
-            return Arrays.stream(formato.getTargetType().getEnumConstants())
+        return erro instanceof InvalidFormatException formato ? valoresAceitos(formato.getTargetType()) : "";
+    }
+
+    /** O mesmo, a partir do tipo esperado: também serve para parâmetros da rota (AGD-11; plano 05, D6). */
+    private static String valoresAceitos(Class<?> tipo) {
+        if (tipo != null && tipo.isEnum()) {
+            return Arrays.stream(tipo.getEnumConstants())
                     .map(constante -> ((Enum<?>) constante).name())
                     .collect(Collectors.joining(", ", " Valores aceitos: ", "."));
         }
