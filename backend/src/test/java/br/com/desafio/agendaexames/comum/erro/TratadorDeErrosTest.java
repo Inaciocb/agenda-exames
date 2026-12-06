@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -153,6 +154,15 @@ class TratadorDeErrosTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Dados inválidos"))
                 .andExpect(jsonPath("$.detail").value("Valor inválido para o campo numero."));
+    }
+
+    @Test
+    @DisplayName("ST-12: valor fora de um enum vira 400 indicando o campo e listando os valores aceitos")
+    void valorForaDoEnum() throws Exception {
+        mvc.perform(post("/teste/enum").contentType(MediaType.APPLICATION_JSON).content("{\"cor\": \"ROXO\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Dados inválidos"))
+                .andExpect(jsonPath("$.detail").value("Valor inválido para o campo cor. Valores aceitos: AZUL, VERDE."));
     }
 
     @Test
@@ -330,11 +340,27 @@ class TratadorDeErrosTest {
                 .andExpect(semTextoDoBanco());
     }
 
+    @Test
+    @DisplayName("MD-06: alteração simultânea recusada pela trava otimista vira 409, nunca 500")
+    void alteracaoSimultanea() throws Exception {
+        mvc.perform(get("/teste/alteracao-simultanea"))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+                .andExpect(jsonPath("$.title").value("Conflito"))
+                .andExpect(jsonPath("$.detail").value(
+                        "O agendamento foi alterado por outra requisição ao mesmo tempo. Consulte e tente de novo."));
+    }
+
     // ---------------------------------------------------------------- controller só deste teste
 
     record ExemploRequest(
             @NotBlank(message = "é obrigatório") String nome,
             @NotNull(message = "deve ser informado") Integer numero) {
+    }
+
+    enum Cor { AZUL, VERDE }
+
+    record ExemploComEnum(Cor cor) {
     }
 
     @RestController
@@ -358,6 +384,11 @@ class TratadorDeErrosTest {
         @GetMapping("/teste/regra-de-negocio")
         void regraDeNegocio() {
             throw new RegraDeNegocioException("A sala 'Sala RX 2' está inativa");
+        }
+
+        @PostMapping("/teste/enum")
+        String comEnum(@RequestBody ExemploComEnum request) {
+            return "ok";
         }
 
         @PostMapping("/teste/validacao")
@@ -396,6 +427,12 @@ class TratadorDeErrosTest {
                     + "(1, [\"2027-12-10 08:05:00\",\"2027-12-10 08:20:00\")) conflicts with existing key.", sqlState);
             throw new DataIntegrityViolationException("could not execute statement",
                     new ConstraintViolationException("could not execute statement", doBanco, null));
+        }
+
+        /** Simula o que o Spring Data entrega quando o @Version recusa a gravação. */
+        @GetMapping("/teste/alteracao-simultanea")
+        void alteracaoSimultanea() {
+            throw new ObjectOptimisticLockingFailureException("Agendamento", 1L);
         }
 
         /** Simula o deadlock (40P01) que o Spring traduz para CannotAcquireLockException. */

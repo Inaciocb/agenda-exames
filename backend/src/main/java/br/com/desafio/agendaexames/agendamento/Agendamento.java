@@ -15,16 +15,18 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.stream.Collectors;
 
 /**
  * Agendamento de um exame (spec 03). Mapeia a tabela "agendamento" da V1.
  * Sem setters: nasce pela fábrica {@link #agendar}, que aplica as regras puras da criação (plano 03, D1 a D3).
- * A coluna "versao" só é mapeada na spec 04, onde a trava otimista tem uso; até lá, o banco a preenche com 0.
+ * A coluna "versao" é a trava otimista das mudanças simultâneas (MD-06; plano 04, D4).
  */
 @Entity
 @Table(name = "agendamento")
@@ -63,6 +65,14 @@ public class Agendamento {
     @Column(name = "motivo_cancelamento", length = 500)
     private String motivoCancelamento;
 
+    /**
+     * Trava otimista (MD-06): o Hibernate grava com "WHERE id = ? AND versao = ?" e soma 1. Se outra transação
+     * gravou antes, nenhuma linha é alterada e a gravação é recusada. Nunca é alterada pelo código.
+     */
+    @Version
+    @Column(name = "versao", nullable = false)
+    private Long versao;
+
     private Agendamento(Paciente paciente, Sala sala, TipoExame tipoExame, LocalDateTime inicio) {
         this.paciente = paciente;
         this.sala = sala;
@@ -89,5 +99,33 @@ public class Agendamento {
             throw new RegraDeNegocioException("A sala '" + sala.getNome() + "' está inativa");
         }
         return new Agendamento(paciente, sala, tipoExame, inicio);
+    }
+
+    /**
+     * Muda o status (spec 04). Confere, nesta ordem (ST-14; plano 04, D2):
+     * 1. status atual final (ST-05, ST-06);
+     * 2. transição fora da tabela, inclusive para o mesmo status (ST-07, ST-10);
+     * 3. cancelamento sem motivo útil (ST-08);
+     * 4. motivo preenchido fora do cancelamento (ST-09).
+     * Motivo vazio ou só com espaços conta como ausente; o motivo é guardado sem os espaços das pontas (D3).
+     */
+    public void mudarStatus(StatusAgendamento novo, String motivo) {
+        if (status.isFinal()) {
+            throw new RegraDeNegocioException(status + " é um status final e não pode ser alterado");
+        }
+        if (!status.permitidos().contains(novo)) {
+            String permitidas = status.permitidos().stream().map(Enum::name).collect(Collectors.joining(", "));
+            throw new RegraDeNegocioException(
+                    "Transição de " + status + " para " + novo + " não permitida. Permitidas: " + permitidas);
+        }
+        boolean temMotivo = motivo != null && !motivo.isBlank();
+        if (novo == StatusAgendamento.CANCELADO && !temMotivo) {
+            throw new RegraDeNegocioException("O cancelamento exige um motivo");
+        }
+        if (novo != StatusAgendamento.CANCELADO && temMotivo) {
+            throw new RegraDeNegocioException("O motivo só pode ser informado no cancelamento");
+        }
+        this.status = novo;
+        this.motivoCancelamento = temMotivo ? motivo.strip() : null;
     }
 }
