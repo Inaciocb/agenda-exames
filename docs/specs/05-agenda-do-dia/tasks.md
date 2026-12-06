@@ -41,7 +41,7 @@ As tarefas T4 a T6 foram definidas antes do plano, junto com a CI (`docs/ci/plan
     - **`Clock` fixo de teste:** os cenários usam datas de 2027 como "futuro". Com o relógio real, a CI ficaria vermelha quando essas datas passassem. O teste substitui o `Clock` por um fixo, anterior às datas do PDF (constituição §7: testes determinísticos).
   - **Commit:** `test: os 12 cenários do enunciado`
 
-- [ ] **T6 - README obrigatório e checagem estrita do README na CI** (última tarefa da 05 e do obrigatório)
+- [x] **T6 - README obrigatório e checagem estrita do README na CI** (última tarefa da 05 e do obrigatório)
   - **Critério:** README com:
     - como subir o banco e rodar a aplicação;
     - como rodar os testes;
