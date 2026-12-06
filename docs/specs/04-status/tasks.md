@@ -17,7 +17,7 @@ Plano: [`plan.md`](plan.md). Branch: `feat/04-status`. Cada tarefa termina com `
   - **Arquivos:** `MudarStatusRequest`, `AgendamentoService.mudarStatus`; teste `AgendamentoServiceTest` (Mockito).
   - **Commit:** `feat: service de mudança de status`
 
-- [ ] **T4 - Rota PATCH /agendamentos/{id}/status**
+- [x] **T4 - Rota PATCH /agendamentos/{id}/status**
   - **Critérios:** ST-01, ST-05, ST-08, ST-11, ST-12, ST-14 no HTTP.
   - **Arquivos:** `AgendamentoController`; valores aceitos do enum no `TratadorDeErros`; testes `AgendamentoControllerTest` e `TratadorDeErrosTest`.
   - **Commit:** `feat: rota PATCH /agendamentos/{id}/status`

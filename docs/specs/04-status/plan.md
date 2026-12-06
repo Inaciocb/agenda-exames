@@ -57,6 +57,8 @@ Corpo: `{"status": "CANCELADO", "motivoCancelamento": "Paciente desistiu"}`.
 
 **D5. ST-12: valores aceitos na mensagem.**
 - Valor fora da lista (`"ADIADO"`): o `TratadorDeErros` reconhece o `InvalidFormatException` de um enum e responde 400 "Valor inválido para o campo status. Valores aceitos: AGENDADO, CONFIRMADO, REALIZADO, CANCELADO.". Genérico: vale para qualquer enum de qualquer DTO.
+- Número no lugar do texto (`"status": 1`): por padrão o Jackson aceita e usa a posição do enum (1 = CONFIRMADO). Achado no teste da T4: `spring.jackson.deserialization.fail-on-numbers-for-enums: true` faz virar 400, com a mesma mensagem. Efeito global, como o `accept-float-as-int` do plano 01.
+- Os dois 400 têm formatos diferentes, de propósito, como os outros erros de tipo do plano 01: ausente sai em `campos[]` (validação do `@Valid`); fora da lista sai só no `detail` (o JSON nem chega a virar DTO). Os dois dizem o campo e os valores aceitos.
 - Ausente: `@NotNull(message = "é obrigatório. Valores aceitos: AGENDADO, CONFIRMADO, REALIZADO, CANCELADO")`.
 
 **D6. Resposta.** O `AgendamentoResponse` da spec 03, como decide a spec: o `{id, status}` do cenário 9 é um subconjunto dele.
