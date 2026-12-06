@@ -19,7 +19,7 @@ As tarefas T4 a T6 foram definidas antes do plano, junto com a CI (`docs/ci/plan
   - **Arquivos:** `AgendamentoController`; parâmetro ausente, valores aceitos do enum e validação de parâmetros no `TratadorDeErros`; testes `AgendamentoControllerTest` e `TratadorDeErrosTest`.
   - **Commit:** `feat: rota GET /agendamentos (agenda do dia)`
 
-- [ ] **T4 - `RotasDoEnunciadoTest`: as rotas expostas são exatamente as do PDF**
+- [x] **T4 - `RotasDoEnunciadoTest`: as rotas expostas são exatamente as do PDF**
   - **Critério:** "Implemente exatamente estas rotas" (PDF, Endpoints).
   - **Como:** `@SpringBootTest`. Lê as rotas do `RequestMappingHandlerMapping` e confere que o conjunto (método + caminho) é exatamente:
     - `POST /pacientes`
