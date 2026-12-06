@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Testa as migrations e as regras garantidas pelo banco (constituição §8).
-# Cria um banco separado (agenda_teste), aplica V1 e V2 e tenta cada caso.
+# Cria um banco separado (agenda_teste_script), aplica V1 e V2 e tenta cada caso.
 # Não mexe no banco da aplicação (agenda_exames) nem no histórico do Flyway.
 #
 # Uso, na raiz do projeto, com o container rodando:
@@ -13,7 +13,8 @@ set -u
 cd "$(dirname "$0")/.."
 
 PSQL_BASE=${PSQL_BASE:-"docker exec -i agenda-exames-db psql -U agenda"}
-DB=agenda_teste
+# Nome próprio: o agenda_teste é dos testes JUnit do schema, e este script apaga o seu banco no fim.
+DB=agenda_teste_script
 V1=backend/src/main/resources/db/migration/V1__criar_tabelas.sql
 V2=backend/src/main/resources/db/seed/V2__dados_iniciais.sql
 

@@ -23,7 +23,7 @@ Versão curta, por prazo de entrega (plano, R13; `docs/USO-DE-IA.md`, D-006). Os
   - **Impacto na CI:** ao apagar o `scripts/testar-banco.sh`, ajustar o job `testes` do `.github/workflows/ci.yml` (risco CR5 de `docs/ci/plan.md`).
   - **Commit:** um por tarefa, a definir.
   - **Quebra (06/12/2026, branch `feat/00-testes-schema`; ajustes A1 a A5 do plano):**
-    - [ ] **T2.1 - Bancos de teste e testes das migrations** (D7.1 a D7.3; A1 a A4)
+    - [x] **T2.1 - Bancos de teste e testes das migrations** (D7.1 a D7.3; A1 a A4)
       - `docker/postgres/init/01-bancos-de-teste.sql` + montagem no `docker-compose.yml`; `src/test/resources/application-test.yml`; `schema/BancoDeTesteConfig` (`clean` + `migrate`); passo no `ci.yml` que cria os bancos com o mesmo SQL.
       - Testes: `MD-01`, `MD-06` (coluna), `MD-07` (índice).
       - Verificar: `docker compose down -v && docker compose up -d`; `./mvnw test` verde duas vezes seguidas.

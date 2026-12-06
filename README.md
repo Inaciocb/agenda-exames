@@ -59,11 +59,13 @@ Na raiz do projeto, com o banco no ar (`docker compose up -d`):
 ./scripts/testar-banco.sh     # regras garantidas pelo banco
 ```
 
+Os testes do schema (pacote `schema`) usam o banco `agenda_teste`, que o Docker cria na primeira vez que sobe o volume. Se os testes falharem com `database "agenda_teste" does not exist`, o volume é anterior a esse banco: rode `docker compose down -v && docker compose up -d` uma vez (apaga o banco de desenvolvimento; o Flyway recria a massa inicial no próximo start).
+
 ### O que os testes cobrem
 
 - **Regras de negócio:** cada critério de aceite das specs 01 a 05 tem teste com o ID no `@DisplayName` (ex.: `AG-03: ...`). Domínio com JUnit puro; services com Mockito e `Clock` fixo; controllers com `@WebMvcTest`, conferindo o status HTTP e o `ProblemDetail` de cada erro.
 - **Banco real:** o `validate` do schema, as consultas, as constraints de exclusão, a trava otimista e a agenda do dia rodam contra o PostgreSQL (`@SpringBootTest`/`@DataJpaTest`). Os testes que gravam desfazem o que gravam e devolvem as sequências ao maior id.
-- **Todos os testes de banco partem da massa inicial** e usam o banco de desenvolvimento. Se você cadastrou algo à mão (inclusive pelos exemplos de `curl` abaixo), recrie o banco antes de rodar os testes: `docker compose down -v && docker compose up -d`.
+- **Os testes de banco partem da massa inicial** e usam o banco de desenvolvimento, exceto os do pacote `schema`, que usam o `agenda_teste` e o recriam pelas migrations a cada execução. Se você cadastrou algo à mão (inclusive pelos exemplos de `curl` abaixo), recrie o banco antes de rodar os testes: `docker compose down -v && docker compose up -d`.
 - **Enunciado:** `RotasDoEnunciadoTest` confere que as rotas expostas são exatamente as do PDF; `CenariosDoEnunciadoTest` roda os 12 cenários do JSON do PDF contra a aplicação inteira, cada um partindo da massa inicial. Se o banco não estiver só com a massa, ele para com uma mensagem dizendo isso.
 - **CI:** o GitHub Actions roda `./mvnw test`, o `scripts/testar-banco.sh` e o `scripts/verificar-requisitos.sh` (requisitos técnicos do PDF que nenhum teste JUnit pega) em todo pull request.
 
@@ -71,15 +73,15 @@ Na raiz do projeto, com o banco no ar (`docker compose up -d`):
 
 A constituição (`docs/specs/00-constituicao.md`, §3) pede testes de integração com o PostgreSQL de verdade, em JUnit, para o que só o banco garante: as constraints, a concorrência (AG-12) e as migrations. **Hoje essa exigência da §3 só está cumprida em parte.** Por causa do prazo de entrega, os testes JUnit do schema (plano 00, decisão D7) foram adiados para depois do obrigatório. Eles são a tarefa T2 da feature 00.
 
-Até lá, o `scripts/testar-banco.sh` cobre o que os testes JUnit ainda não cobrem. Ele cria um banco separado (`agenda_teste`), aplica as migrations e roda 36 casos, entre eles:
+Até lá, o `scripts/testar-banco.sh` cobre o que os testes JUnit ainda não cobrem. Ele cria um banco separado (`agenda_teste_script`), aplica as migrations e roda 36 casos, entre eles:
 - a recusa de cada constraint nomeada (CHECK, UNIQUE e EXCLUDE); as restrições NOT NULL não têm caso próprio;
 - duas gravações simultâneas com horários sobrepostos na mesma sala, das quais só uma pode ser aceita;
 - a massa inicial comparada campo a campo com o JSON do enunciado.
 
 O que essa exceção custa:
 - O script roda fora do `./mvnw test` (à mão ou na CI, em todo pull request) e não usa `@DisplayName` com o ID do critério.
-- O script aplica as migrations com `psql`, não pelo Flyway. Quem passa as migrations pelo Flyway é o `./mvnw test`, que usa o banco de desenvolvimento (`agenda_exames`). Ele só aplica a V1 e a V2 do zero se o banco estiver vazio; para isso, rode antes `docker compose down -v && docker compose up -d` (apaga o banco de desenvolvimento; o Flyway recria as tabelas e a massa inicial, mas o que foi cadastrado à mão se perde).
-- Alguns critérios do modelo de dados ainda não têm verificação nenhuma: MD-05, MD-07 e SEED-04. (MD-02 e MD-06 já têm teste JUnit: `AgendaExamesApplicationTests` e `MudancaDeStatusBancoTest`.)
+- O script aplica as migrations com `psql`, não pelo Flyway. Quem passa as migrations pelo Flyway é o `./mvnw test`: o `MigrationsTest` apaga o `agenda_teste` e aplica a V1 e a V2 do zero a cada execução.
+- Alguns critérios do modelo de dados ainda não têm verificação nenhuma: MD-05 e SEED-04. (MD-02, MD-06 e MD-07 já têm teste JUnit: `AgendaExamesApplicationTests`, `MudancaDeStatusBancoTest` e `MigrationsTest`.)
 
 A situação de cada critério está em `docs/specs/00-modelo-de-dados/plan.md` (risco R13), e a decisão está em `docs/USO-DE-IA.md` (D-006). A constituição não foi alterada: a §3 continua valendo, e a T2 é o que falta para cumpri-la.
 
