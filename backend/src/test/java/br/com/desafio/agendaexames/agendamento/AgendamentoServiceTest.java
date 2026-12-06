@@ -3,7 +3,9 @@ package br.com.desafio.agendaexames.agendamento;
 import br.com.desafio.agendaexames.agendamento.AgendamentoResponse.PacienteResumo;
 import br.com.desafio.agendaexames.agendamento.AgendamentoResponse.SalaResumo;
 import br.com.desafio.agendaexames.agendamento.AgendamentoResponse.TipoExameResumo;
+import br.com.desafio.agendaexames.comum.PaginaResponse;
 import br.com.desafio.agendaexames.comum.erro.ConflitoException;
+import br.com.desafio.agendaexames.comum.erro.DadosInvalidosException;
 import br.com.desafio.agendaexames.comum.erro.NaoEncontradoException;
 import br.com.desafio.agendaexames.comum.erro.RegraDeNegocioException;
 import br.com.desafio.agendaexames.paciente.Cpf;
@@ -17,8 +19,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Clock;
@@ -34,13 +42,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Cadastro de agendamento (spec 03; plano 03, D1 a D6) e mudança de status (spec 04; plano 04, D2). Mockito nos repositórios, mapper real e Clock fixo.
+ * Cadastro de agendamento (spec 03; plano 03, D1 a D6), mudança de status (spec 04; plano 04, D2) e agenda do dia (spec 05). Mockito nos repositórios, mapper real e Clock fixo.
  * Os ids e nomes seguem a massa inicial do PDF.
  */
 @ExtendWith(MockitoExtension.class)
@@ -355,5 +364,71 @@ class AgendamentoServiceTest {
                 .isInstanceOf(NaoEncontradoException.class)
                 .hasMessage("Agendamento 99 não encontrado");
         verify(agendamentos, never()).saveAndFlush(any());
+    }
+
+    // ---------------------------------------------------------------- agenda do dia (spec 05; plano 05, D2 a D5)
+
+    @Test
+    @DisplayName("AGD-06/AGD-09: consulta o dia de 00:00 a 00:00 do dia seguinte, com os filtros e a ordem início, id")
+    void agendaDoDiaMontaAConsulta() {
+        when(agendamentos.agendaDoDia(any(), any(), any(), any(), any())).thenReturn(Page.empty());
+
+        service.agendaDoDia(LocalDate.of(2027, 12, 10), 1L, StatusAgendamento.AGENDADO, 2, 5);
+
+        ArgumentCaptor<Pageable> pagina = ArgumentCaptor.forClass(Pageable.class);
+        verify(agendamentos).agendaDoDia(eq(dia10(0, 0)), eq(LocalDateTime.of(2027, 12, 11, 0, 0)),
+                eq(1L), eq(StatusAgendamento.AGENDADO), pagina.capture());
+        assertThat(pagina.getValue().getPageNumber()).isEqualTo(2);
+        assertThat(pagina.getValue().getPageSize()).isEqualTo(5);
+        assertThat(pagina.getValue().getSort()).isEqualTo(Sort.by("inicio", "id"));
+    }
+
+    @Test
+    @DisplayName("AGD-09: o último dia do ano vai até 00:00 de 1º de janeiro")
+    void agendaNaViradaDoAno() {
+        when(agendamentos.agendaDoDia(any(), any(), any(), any(), any())).thenReturn(Page.empty());
+
+        service.agendaDoDia(LocalDate.of(2027, 12, 31), null, null, 0, 20);
+
+        verify(agendamentos).agendaDoDia(eq(LocalDateTime.of(2027, 12, 31, 0, 0)), eq(LocalDateTime.of(2028, 1, 1, 0, 0)),
+                eq(null), eq(null), any());
+    }
+
+    @Test
+    @DisplayName("AGD-07: a resposta traz o conteúdo mapeado e pagina, tamanho, totalElementos e totalPaginas")
+    void agendaDoDiaPaginada() {
+        Agendamento agendamento = agendamentoDaMassa(3L, StatusAgendamento.AGENDADO);
+        Pageable pedido = PageRequest.of(1, 2, Sort.by("inicio", "id"));
+        when(agendamentos.agendaDoDia(any(), any(), any(), any(), any()))
+                .thenReturn(new PageImpl<>(List.of(agendamento), pedido, 4));
+
+        PaginaResponse<AgendamentoResponse> resposta = service.agendaDoDia(LocalDate.of(2027, 12, 10), null, null, 1, 2);
+
+        assertThat(resposta.conteudo()).extracting(AgendamentoResponse::id).containsExactly(3L);
+        assertThat(resposta.pagina()).isEqualTo(1);
+        assertThat(resposta.tamanho()).isEqualTo(2);
+        assertThat(resposta.totalElementos()).isEqualTo(4);
+        assertThat(resposta.totalPaginas()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Plano 05, D4 (§6): deslocamento logo acima do maior int é dados inválidos, sem consultar")
+    void deslocamentoAlemDoLimite() {
+        int page = Integer.MAX_VALUE / 100 + 1;   // page × 100 = 2147483700, acima de 2147483647
+
+        assertThatThrownBy(() -> service.agendaDoDia(LocalDate.of(2027, 12, 10), null, null, page, 100))
+                .isInstanceOf(DadosInvalidosException.class)
+                .hasMessage("A página pedida está além do limite.");
+        verifyNoInteractions(agendamentos);
+    }
+
+    @Test
+    @DisplayName("Plano 05, D4 (§6): deslocamento igual ao maior int ainda é consultado")
+    void deslocamentoNoLimite() {
+        when(agendamentos.agendaDoDia(any(), any(), any(), any(), any())).thenReturn(Page.empty());
+
+        service.agendaDoDia(LocalDate.of(2027, 12, 10), null, null, Integer.MAX_VALUE, 1);
+
+        verify(agendamentos).agendaDoDia(any(), any(), any(), any(), any());
     }
 }
