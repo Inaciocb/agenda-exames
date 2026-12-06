@@ -33,7 +33,7 @@ As tarefas T4 a T6 foram definidas antes do plano, junto com a CI (`docs/ci/plan
     O `/error` do Spring fica de fora. Se o diferencial Swagger entrar, as rotas do springdoc (`/v3/api-docs`, `/swagger-ui`) também ficam de fora.
   - **Commit:** `test: rotas expostas são exatamente as do enunciado`
 
-- [ ] **T5 - `CenariosDoEnunciadoTest`: os 12 cenários do JSON do PDF**
+- [x] **T5 - `CenariosDoEnunciadoTest`: os 12 cenários do JSON do PDF**
   - **Critério:** cada cenário do JSON de exemplo do PDF, com a resposta ou a recusa esperada.
   - **Como:** `@SpringBootTest` + MockMvc + `@Transactional`. Cada cenário parte da massa inicial e é desfeito ao final.
     - **Cuidado (R7 do plano 01):** o rollback não devolve o número da sequência `IDENTITY`, e os cenários "Agendar no horário de um agendamento cancelado" e "Cadastrar paciente válido" esperam o id 5.
