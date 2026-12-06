@@ -4,7 +4,7 @@ Plano: [`plan.md`](plan.md). Spec: [`spec.md`](spec.md). Branch: `feat/05-agenda
 
 As tarefas T4 a T6 foram definidas antes do plano, junto com a CI (`docs/ci/plan.md`); eram `Tn-2`, `Tn-1` e `Tn`. Ordem final, decidida pelo autor (CLAUDE.md): agenda do dia; `RotasDoEnunciadoTest` e `CenariosDoEnunciadoTest`; README obrigatório, a última tarefa desta feature e do obrigatório.
 
-- [ ] **T1 - Consulta da agenda do dia**
+- [x] **T1 - Consulta da agenda do dia**
   - **Critérios:** AGD-01 a AGD-07, AGD-09, AGD-10, AGD-12.
   - **Arquivos:** `AgendamentoRepository.agendaDoDia`; teste `AgendaDoDiaRepositoryTest` (`@DataJpaTest` real; lê a massa; o caso do AGD-06 grava com rollback e reinicia a sequência).
   - **Commit:** `feat: consulta da agenda do dia com filtros opcionais`
