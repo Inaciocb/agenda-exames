@@ -1,0 +1,13 @@
+# Perfil "test": só para os testes do pacote schema (plano 00, D7 e A4), ativado com @ActiveProfiles("test").
+# Este arquivo soma-se ao application.yml; aqui ficam apenas as diferenças.
+spring:
+  datasource:
+    # Banco de teste, e não o agenda_exames de desenvolvimento (D7.1; risco R9).
+    # O perfil troca a URL inteira, então o logServerErrorDetail=false do application.yml (LGPD, plano 01 D3)
+    # precisa ser repetido aqui.
+    url: jdbc:postgresql://localhost:5433/agenda_teste?logServerErrorDetail=false
+
+  flyway:
+    # O BancoDeTesteConfig apaga o banco antes de aplicar as migrations (D7.2).
+    # O Flyway vem com o clean desligado; ele só é ligado aqui, nunca no application.yml principal.
+    clean-disabled: false

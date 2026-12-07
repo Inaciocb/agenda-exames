@@ -16,8 +16,7 @@
       "Bash(git diff)",
       "Bash(git diff *)",
       "Bash(git log *)",
-      "Bash(git show *)",
-      "Bash(./scripts/testar-banco.sh)"
+      "Bash(git show *)"
     ],
     "deny": [
       "Bash(git add *)",

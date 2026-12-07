@@ -9,7 +9,8 @@ docker-compose.yml   PostgreSQL 17 de desenvolvimento
 docs/specs/          especificações (Spec-Driven Development): constituição + uma pasta por feature
 docs/USO-DE-IA.md    registro de como a IA foi usada
 backend/             API Spring Boot (Maven)
-scripts/             testar-banco.sh (regras do banco) e verificar-requisitos.sh (requisitos do PDF)
+scripts/             verificar-requisitos.sh (requisitos técnicos do PDF)
+docker/postgres/     criação dos bancos de teste (agenda_teste e agenda_teste_massa)
 .github/workflows/   CI (GitHub Actions)
 ```
 
@@ -55,33 +56,32 @@ O Flyway aplica as migrations no start. O Hibernate só valida o schema (`ddl-au
 Na raiz do projeto, com o banco no ar (`docker compose up -d`):
 
 ```bash
-(cd backend && ./mvnw test)   # testes JUnit
-./scripts/testar-banco.sh     # regras garantidas pelo banco
+cd backend && ./mvnw test
 ```
+
+Os testes do schema (pacote `schema`) usam os bancos `agenda_teste` e `agenda_teste_massa`, que o Docker cria na primeira vez que sobe o volume. Se os testes falharem com `database "agenda_teste" does not exist` (ou `agenda_teste_massa`), o volume é anterior a esses bancos: rode `docker compose down -v && docker compose up -d` uma vez (apaga o banco de desenvolvimento; o Flyway recria a massa inicial no próximo start).
 
 ### O que os testes cobrem
 
 - **Regras de negócio:** cada critério de aceite das specs 01 a 05 tem teste com o ID no `@DisplayName` (ex.: `AG-03: ...`). Domínio com JUnit puro; services com Mockito e `Clock` fixo; controllers com `@WebMvcTest`, conferindo o status HTTP e o `ProblemDetail` de cada erro.
 - **Banco real:** o `validate` do schema, as consultas, as constraints de exclusão, a trava otimista e a agenda do dia rodam contra o PostgreSQL (`@SpringBootTest`/`@DataJpaTest`). Os testes que gravam desfazem o que gravam e devolvem as sequências ao maior id.
-- **Todos os testes de banco partem da massa inicial** e usam o banco de desenvolvimento. Se você cadastrou algo à mão (inclusive pelos exemplos de `curl` abaixo), recrie o banco antes de rodar os testes: `docker compose down -v && docker compose up -d`.
+- **Os testes de banco partem da massa inicial** e usam o banco de desenvolvimento, exceto os do pacote `schema`, que usam o `agenda_teste` e o `agenda_teste_massa` e os recriam pelas migrations. Se você cadastrou algo à mão (inclusive pelos exemplos de `curl` abaixo), recrie o banco antes de rodar os testes: `docker compose down -v && docker compose up -d`.
 - **Enunciado:** `RotasDoEnunciadoTest` confere que as rotas expostas são exatamente as do PDF; `CenariosDoEnunciadoTest` roda os 12 cenários do JSON do PDF contra a aplicação inteira, cada um partindo da massa inicial. Se o banco não estiver só com a massa, ele para com uma mensagem dizendo isso.
-- **CI:** o GitHub Actions roda `./mvnw test`, o `scripts/testar-banco.sh` e o `scripts/verificar-requisitos.sh` (requisitos técnicos do PDF que nenhum teste JUnit pega) em todo pull request.
+- **CI:** o GitHub Actions roda `./mvnw test` e o `scripts/verificar-requisitos.sh` (requisitos técnicos do PDF que nenhum teste JUnit pega) em todo pull request.
 
-### Exceção registrada: testes do banco fora do JUnit, por enquanto
+### Testes do schema (pacote `schema`)
 
-A constituição (`docs/specs/00-constituicao.md`, §3) pede testes de integração com o PostgreSQL de verdade, em JUnit, para o que só o banco garante: as constraints, a concorrência (AG-12) e as migrations. **Hoje essa exigência da §3 só está cumprida em parte.** Por causa do prazo de entrega, os testes JUnit do schema (plano 00, decisão D7) foram adiados para depois do obrigatório. Eles são a tarefa T2 da feature 00.
+A constituição (`docs/specs/00-constituicao.md`, §3) pede testes de integração com o PostgreSQL de verdade, em JUnit, para o que só o banco garante. São as classes do pacote `br.com.desafio.agendaexames.schema`, com SQL puro; nos testes de recusa, o nome da constraint é conferido na mensagem de erro:
 
-Até lá, o `scripts/testar-banco.sh` cobre o que os testes JUnit ainda não cobrem. Ele cria um banco separado (`agenda_teste`), aplica as migrations e roda 36 casos, entre eles:
-- a recusa de cada constraint nomeada (CHECK, UNIQUE e EXCLUDE); as restrições NOT NULL não têm caso próprio;
-- duas gravações simultâneas com horários sobrepostos na mesma sala, das quais só uma pode ser aceita;
-- a massa inicial comparada campo a campo com o JSON do enunciado.
+| Classe | O que prova |
+|---|---|
+| `MigrationsTest` | o Flyway cria o banco do zero com a V1 e a V2 (MD-01), a coluna `versao` (MD-06) e o índice por início (MD-07) |
+| `ConstraintsTest` | a recusa de cada constraint CHECK e UNIQUE (MD-03) |
+| `AgendamentoNoBancoTest` | as constraints de exclusão: sobreposição na sala e no paciente, horários que se encostam, cancelado não ocupa (MD-04), e o `fim` gravado (MD-05) |
+| `CorridaEntreGravacoesTest` | duas gravações simultâneas sobrepostas na mesma sala, cada uma na sua conexão: só a primeira é aceita (AG-12) |
+| `MassaInicialTest` | a massa inicial campo a campo contra o PDF, os próximos ids e o banco sem a massa (SEED-01, SEED-02, SEED-04) |
 
-O que essa exceção custa:
-- O script roda fora do `./mvnw test` (à mão ou na CI, em todo pull request) e não usa `@DisplayName` com o ID do critério.
-- O script aplica as migrations com `psql`, não pelo Flyway. Quem passa as migrations pelo Flyway é o `./mvnw test`, que usa o banco de desenvolvimento (`agenda_exames`). Ele só aplica a V1 e a V2 do zero se o banco estiver vazio; para isso, rode antes `docker compose down -v && docker compose up -d` (apaga o banco de desenvolvimento; o Flyway recria as tabelas e a massa inicial, mas o que foi cadastrado à mão se perde).
-- Alguns critérios do modelo de dados ainda não têm verificação nenhuma: MD-05, MD-07 e SEED-04. (MD-02 e MD-06 já têm teste JUnit: `AgendaExamesApplicationTests` e `MudancaDeStatusBancoTest`.)
-
-A situação de cada critério está em `docs/specs/00-modelo-de-dados/plan.md` (risco R13), e a decisão está em `docs/USO-DE-IA.md` (D-006). A constituição não foi alterada: a §3 continua valendo, e a T2 é o que falta para cumpri-la.
+Eles substituíram o antigo `scripts/testar-banco.sh`, que rodava fora do `./mvnw test`: cada um dos 36 casos do script tem um teste equivalente. Limites conhecidos: as restrições NOT NULL não têm caso próprio, e a corrida (AG-12) é testada só na sala; a do paciente usa o mesmo mecanismo do banco. O desenho está em `docs/specs/00-modelo-de-dados/plan.md` (D7 e "Retomada da T2").
 
 ## Rotas
 
@@ -135,24 +135,23 @@ Cada decisão está no `plan.md` da sua feature (`docs/specs/<feature>/plan.md`)
 
 - **Controle de versão pelo cliente (`If-Match`/ETag):** hoje a trava otimista protege duas mudanças simultâneas, mas não um cliente que leu o agendamento há minutos (plano 04, R3). Para valer de verdade, o cabeçalho teria de ser obrigatório, e o cenário 9 do PDF não o envia.
 - **Teste de estresse HTTP** com requisições simultâneas no mesmo horário: hoje a corrida é provada no banco e a tradução para `409`, no tratador de erros, separadamente.
-- **Testes JUnit do schema** (T2 da feature 00), no lugar do `scripts/testar-banco.sh`, num banco de teste separado do de desenvolvimento.
+- **Todos os testes de banco num banco de teste separado:** hoje só os do pacote `schema` usam o `agenda_teste`; os demais ainda usam o banco de desenvolvimento e pedem `down -v` se ele tiver dados cadastrados à mão.
 - **Regras que o PDF não pede:** impedir `REALIZADO` antes do horário do exame; horário de funcionamento das salas; histórico de mudanças de status.
 - **Mensagens com a data** quando um exame atravessa a meia-noite (hoje saem só com `HH:mm`).
 - **Documentação OpenAPI/Swagger** e a **tela Angular** da agenda do dia (diferenciais do PDF).
 
 ## O projeto e os testes, hoje
 
-O projeto é uma API REST para a agenda de exames de uma clínica de diagnóstico por imagem. Ela cadastra pacientes, salas e tipos de exame; agenda exames sem deixar dois exames se sobreporem na mesma sala ou para o mesmo paciente; controla o status de cada agendamento (agendado, confirmado, realizado, cancelado), com as trocas permitidas e o motivo obrigatório no cancelamento; e mostra a agenda do dia, com filtros e paginação. A parte obrigatória do enunciado está completa; os diferenciais (Swagger/OpenAPI, a tela Angular e os testes JUnit do schema) ainda não foram feitos.
+O projeto é uma API REST para a agenda de exames de uma clínica de diagnóstico por imagem. Ela cadastra pacientes, salas e tipos de exame; agenda exames sem deixar dois exames se sobreporem na mesma sala ou para o mesmo paciente; controla o status de cada agendamento (agendado, confirmado, realizado, cancelado), com as trocas permitidas e o motivo obrigatório no cancelamento; e mostra a agenda do dia, com filtros e paginação. A parte obrigatória do enunciado está completa; os testes JUnit do schema também estão feitos; os diferenciais Swagger/OpenAPI e a tela Angular ainda não.
 
 Resultado da última execução completa, com o banco no ar e partindo da massa inicial:
 
 | Verificação | Comando | Resultado |
 |---|---|---|
-| Testes JUnit (domínio, services, controllers, banco real, rotas e os 12 cenários do PDF) | `cd backend && ./mvnw test` | 308 testes, 0 falhas, 0 erros |
-| Regras garantidas pelo banco (constraints e corrida entre duas gravações) | `./scripts/testar-banco.sh` | 36 casos, 0 falhas |
+| Testes JUnit (domínio, services, controllers, banco real, schema, rotas e os 12 cenários do PDF) | `cd backend && ./mvnw test` | 345 testes, 0 falhas, 0 erros |
 | Requisitos técnicos do PDF e seções do README | `./scripts/verificar-requisitos.sh` | 23 ok, 0 falhas, 0 avisos |
 
-Os três rodam na CI em todo pull request. O que cada grupo de testes cobre está em [O que os testes cobrem](#o-que-os-testes-cobrem).
+Os dois rodam na CI em todo pull request. O que cada grupo de testes cobre está em [O que os testes cobrem](#o-que-os-testes-cobrem).
 
 ## Uso de IA
 
