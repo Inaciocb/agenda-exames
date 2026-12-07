@@ -2,7 +2,7 @@
 
 Spec: [`spec.md`](spec.md). Plano: [`plan.md`](plan.md).
 
-Versão curta, por prazo de entrega (plano, R13; `docs/USO-DE-IA.md`, D-006). Os testes JUnit do schema (D7) ficam adiados para depois do obrigatório, como diferencial; até lá, a verificação do banco é o `scripts/testar-banco.sh`.
+Versão curta, por prazo de entrega (plano, R13; `docs/USO-DE-IA.md`, D-006). Os testes JUnit do schema (D7) ficam adiados para depois do obrigatório, como diferencial; até lá, a verificação do banco é o `scripts/testar-banco.sh`. **Atualização (06/12/2026):** a T2 foi concluída; o script saiu na T2.5, e o banco é verificado pelos testes do pacote `schema`.
 
 - [x] **T1 - Migrations V1 e V2, configuração do Flyway e script de verificação**
   - **Critérios implementados:** MD-01, MD-02, MD-03, MD-04 (inclusive AG-12), MD-05, MD-06 (coluna), MD-07 (índice), MD-08/SEED-01 a SEED-03.
@@ -15,7 +15,7 @@ Versão curta, por prazo de entrega (plano, R13; `docs/USO-DE-IA.md`, D-006). Os
   - **Como verificar:** `docker compose down -v && docker compose up -d`; `./scripts/testar-banco.sh` termina com 0 falhas; `cd backend && ./mvnw test` verde logo depois do `down -v` (o contexto sobe e o Flyway aplica V1 e V2 no banco vazio; sem entidades, o `validate` ainda não confere nenhuma coluna).
   - **Commit:** `feat: migrations do modelo de dados e massa inicial`
 
-- [ ] **T2 - (Adiada) Testes JUnit do schema, conforme a D7**
+- [x] **T2 - (Adiada) Testes JUnit do schema, conforme a D7**
   - **Critérios:** MD-01 a MD-08, com `@DisplayName` por ID; inclui o que hoje não tem verificação nenhuma: MD-02 (via `information_schema`), MD-05, MD-06, MD-07 e SEED-04.
   - **Arquivos:** os da D7 (script de criação dos bancos de teste, `docker-compose.yml`, `application-test.yml`, `BancoDeTesteConfig` e as classes de teste em `br.com.desafio.agendaexames.schema`). Ao terminar, apagar o `scripts/testar-banco.sh` e atualizar o README.
   - **Como verificar:** `./mvnw test` verde duas vezes seguidas; cada caso do script tem um teste equivalente.
@@ -37,7 +37,7 @@ Versão curta, por prazo de entrega (plano, R13; `docs/USO-DE-IA.md`, D-006). Os
     - [x] **T2.4 - Massa inicial e banco sem massa (SEED-01 a SEED-04)**
       - SEED-01 campo a campo contra o PDF; SEED-02 próximos ids; SEED-04 sem a pasta `db/seed`. Os três em `agenda_teste_massa`, recriado a cada teste pela API do Flyway (D7.4, A9).
       - Commit: `test: massa inicial e banco sem massa (SEED-01 a SEED-04)`
-    - [ ] **T2.5 - Troca do script pelos testes JUnit**
+    - [x] **T2.5 - Troca do script pelos testes JUnit**
       - Apagar `scripts/testar-banco.sh`; tirar os passos dele do `ci.yml`; atualizar a coluna "Teste" da rastreabilidade do plano (A7); atualizar README (rodar os testes, "Exceção registrada", tabela de resultados, "com mais tempo"), `CLAUDE.md` (comandos), R13 deste plano e CR5 de `docs/ci/plan.md`.
       - Verificar: cada caso do script tem teste equivalente (tabela no PR); `./scripts/verificar-requisitos.sh` com `README_ESTRITO=1` verde.
       - Commit: `chore: testes JUnit do schema no lugar do testar-banco.sh`

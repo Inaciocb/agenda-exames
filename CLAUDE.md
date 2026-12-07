@@ -80,9 +80,8 @@ Depois de cada commit do autor, verifique se ainda há tarefas pendentes em algu
 ## Comandos
 ```bash
 docker compose up -d                 # sobe o banco (na raiz)
-cd backend && ./mvnw test            # roda os testes
+cd backend && ./mvnw test            # roda os testes (inclusive os do schema, pacote schema)
 cd backend && ./mvnw spring-boot:run # sobe a aplicação
-./scripts/testar-banco.sh            # testa as regras do banco
 ```
 
 ## Regras do código

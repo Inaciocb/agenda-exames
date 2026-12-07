@@ -5,7 +5,6 @@ Aprovado pelo autor em 05/12/2026, com limite de 45 minutos para a CI ficar verd
 ## Objetivo
 Conferir em todo `push` na `main` e em todo pull request:
 - os testes JUnit;
-- as regras do banco (`scripts/testar-banco.sh`);
 - os requisitos técnicos do PDF que nenhum teste JUnit pega (`scripts/verificar-requisitos.sh`).
 
 ## Componentes
@@ -13,7 +12,7 @@ Conferir em todo `push` na `main` e em todo pull request:
 | Componente | O que faz |
 |---|---|
 | `.github/workflows/ci.yml` | Dois jobs em paralelo: `testes` e `requisitos-do-enunciado` |
-| Job `testes` | Serviço `postgres:17-alpine` igual ao do `docker-compose.yml`: banco `agenda_exames`, usuário e senha `agenda`, `TZ=America/Sao_Paulo`, porta `5433`, healthcheck `pg_isready`. Java 21 Temurin com cache do Maven. Roda `./mvnw -B test` em `backend/` e depois `./scripts/testar-banco.sh` com `PSQL_BASE="psql -h localhost -p 5433 -U agenda"` e `PGPASSWORD=agenda`. Se algum passo falhar, publica `backend/target/surefire-reports` como artefato |
+| Job `testes` | Serviço `postgres:17-alpine` igual ao do `docker-compose.yml`: banco `agenda_exames`, usuário e senha `agenda`, `TZ=America/Sao_Paulo`, porta `5433`, healthcheck `pg_isready`. Java 21 Temurin com cache do Maven. Cria os bancos de teste com `psql -f docker/postgres/init/01-bancos-de-teste.sql` e roda `./mvnw -B test` em `backend/` (as regras do banco estão nos testes do pacote `schema`; o antigo `scripts/testar-banco.sh` foi apagado na T2.5 da feature 00). Se algum passo falhar, publica `backend/target/surefire-reports` como artefato |
 | Job `requisitos-do-enunciado` | Roda `./scripts/verificar-requisitos.sh` |
 | `scripts/verificar-requisitos.sh` | Confere os requisitos técnicos do PDF item a item (✅/❌/⚠️). Sai com código 1 se algum falhar |
 
@@ -45,11 +44,11 @@ Conferir em todo `push` na `main` e em todo pull request:
   - **De onde vem:** do `flyway-parent-11.7.2.pom`, o pom pai do Flyway gerenciado pelo Spring Boot 3.5.16. Ele declara o repositório `https://maven.pkg.github.com/flyway/flyway-community-db-support`. O nosso `pom.xml` não declara repositório nenhum.
   - **Por que dá 401:** o GitHub Packages exige autenticação até para leitura. O Maven recebe 401 ao buscar metadados ali e segue, porque todas as dependências vêm do Maven Central.
   - **Efeito:** é só aviso, vindo de uma dependência transitiva. Não afeta o build e deve aparecer igual na CI.
-- **CR2. O workflow só pode ser testado no GitHub.** Antes do push, o `verificar-requisitos.sh` roda localmente, e o `testar-banco.sh` roda com o `PSQL_BASE` da CI contra o banco local. O primeiro pull request é o teste real.
+- **CR2. O workflow só pode ser testado no GitHub.** Antes do push, o `verificar-requisitos.sh` roda localmente. O primeiro pull request é o teste real.
 - **CR3. Cliente `psql` no runner.** O `ubuntu-latest` traz o cliente do PostgreSQL. Por garantia, o job instala o `postgresql-client` se o `psql` não existir.
 - **CR4. Estado do banco.** Na CI o banco nasce vazio a cada execução e o Flyway aplica V1 e V2. Então os testes que leem a massa inicial (`SalaRepositoryTest`, futuros cenários do PDF) partem sempre do estado esperado. Ver também a R7 do plano 01.
-- **CR5. Acoplamento com a T2 da feature 00.** A T2 (testes JUnit do schema, adiada para o fim) prevê apagar o `scripts/testar-banco.sh` e criar bancos de teste por script de inicialização. O serviço do GitHub Actions sobe antes do checkout e não monta arquivos do repositório. Quando a T2 for feita, o job `testes` precisa ser ajustado: tirar o passo do script e criar os bancos de teste num passo com `psql`.
-- **CR6. Concorrência no `testar-banco.sh` (AG-12).** O caso usa `sleep 0.5` para a sessão A gravar antes da B. Num runner carregado, a ordem pode se inverter e a CI ficar vermelha de vez em quando. Se acontecer, trocar o `sleep` por uma espera ativa (conferir o lock em `pg_locks`).
+- **CR5. Acoplamento com a T2 da feature 00.** A T2 (testes JUnit do schema, adiada para o fim) prevê apagar o `scripts/testar-banco.sh` e criar bancos de teste por script de inicialização. O serviço do GitHub Actions sobe antes do checkout e não monta arquivos do repositório. Quando a T2 for feita, o job `testes` precisa ser ajustado: tirar o passo do script e criar os bancos de teste num passo com `psql`. **Resolvido na T2:** o passo "Criar os bancos de teste" roda o mesmo arquivo SQL do Docker (plano 00, A3), e o passo do script saiu na T2.5.
+- **CR6. Concorrência no `testar-banco.sh` (AG-12).** O caso usa `sleep 0.5` para a sessão A gravar antes da B. Num runner carregado, a ordem pode se inverter e a CI ficar vermelha de vez em quando. Se acontecer, trocar o `sleep` por uma espera ativa (conferir o lock em `pg_locks`). **Deixa de valer com a T2.5:** o script saiu; o AG-12 agora é o `CorridaEntreGravacoesTest`, que confere que a B ainda espera antes de a A confirmar e, numa máquina lenta, passa sem concorrência de verdade, mas nunca fica vermelho por engano (plano 00, A8).
 - **CR7. Lacunas conhecidas do script.** Nenhum destes formatos existe no projeto:
   - **Flyway, falso negativo:** YAML com chave pontuada (`spring.flyway:`) e a forma em fluxo (`flyway: {enabled: false}`). O job `testes` quebraria mesmo assim, porque sem migrations o `validate` falha.
   - **Flyway, falso positivo:** o actuator em YAML (`management:` / `endpoint:` / `flyway:` / `enabled: false`) é marcado como Flyway desligado. A forma em properties (`management.endpoint.flyway.enabled`) já fica de fora.

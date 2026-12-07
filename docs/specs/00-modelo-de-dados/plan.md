@@ -21,13 +21,13 @@ Este plano trata esses arquivos como **implementação candidata**: cada critér
 | Tabela `paciente` | Tabela | Banco | Na V1 |
 | Tabela `sala` + índice único `uk_sala_nome` em `lower(nome)` | Tabela | Banco | Na V1 |
 | Constraint `ck_sala_nome_sem_espacos` (`CHECK (nome = btrim(nome))`) | Constraint | Banco | Na V1 (D9) |
-| `scripts/testar-banco.sh` | Verificação do banco (provisória, R13) | Infra de teste | Existe |
+| `scripts/testar-banco.sh` | Verificação do banco (provisória, R13) | Infra de teste | Apagado na T2.5 |
 | Tabela `tipo_exame` | Tabela | Banco | Na V1 |
 | Tabela `agendamento` + `ex_agendamento_sala`, `ex_agendamento_paciente`, `idx_agendamento_inicio` | Tabela | Banco | Na V1 |
 | Extensão `btree_gist` | Extensão | Banco | Na V1 |
-| Testes de integração do schema (ver decisão D7) | Teste | Teste | **Adiado** (R13; T2) |
-| `docker/postgres/init/01-bancos-de-teste.sql` + montagem no `docker-compose.yml` (D7.1) | Infra de teste | Infra | **Adiado** (R13; T2) |
-| `src/test/resources/application-test.yml` e `BancoDeTesteConfig` (D7.2, D7.3) | Configuração de teste | Teste | **Adiado** (R13; T2) |
+| Testes de integração do schema (ver decisão D7), pacote `schema` | Teste | Teste | Existe (T2) |
+| `docker/postgres/init/01-bancos-de-teste.sql` + montagem no `docker-compose.yml` (D7.1) | Infra de teste | Infra | Existe (T2) |
+| `src/test/resources/application-test.yml` e `BancoDeTesteConfig` (D7.2, D7.3) | Configuração de teste | Teste | Existe (T2) |
 
 Esta feature não tem endpoints, nem entidades, nem classes de produção (spec, "Escopo").
 
@@ -98,33 +98,34 @@ Não se aplicam: a feature não tem endpoints. Os códigos de cada categoria (da
 
 ## Rastreabilidade
 
-A coluna "Teste" traz os nomes dos testes JUnit da D7, que estão **adiados** (R13). Até eles existirem, a verificação de cada critério é a descrita na R13.
+A coluna "Teste" traz o `@DisplayName` dos testes JUnit do pacote `schema` (T2), resumido quando há vários casos; entre parênteses, a classe. Um `@Test` por caso (A7).
 
 | Critério | Componente | Teste (`@DisplayName`) |
 |---|---|---|
-| MD-01 | `application.yml` (`ddl-auto: validate`, `flyway.locations`) + V1 | `MD-01: banco vazio é criado só pelas migrations` (Flyway aplica V1 e V2 sem erro; `flyway_schema_history` lista as duas) |
-| MD-02 | Tipos da V1 (D2) | Nesta etapa: `MD-02: colunas têm os tipos esperados` (consulta a `information_schema.columns`). Verificação definitiva: o contexto subir com `validate` quando as entidades existirem (R1). |
-| MD-03 / PAC-02 | `ck_paciente_cpf_formato`, `VARCHAR(11)` | `MD-03/PAC-02: CPF fora do formato de 11 dígitos é recusado` |
-| MD-03 / PAC-07 | `uk_paciente_cpf` | `MD-03/PAC-07: CPF repetido é recusado` |
-| MD-03 / PAC-08, SAL-04, TEX-03 | `ck_paciente_nome`, `ck_sala_nome`, `ck_tipo_exame_nome`, `NOT NULL` | `MD-03/PAC-08`, `MD-03/SAL-04`, `MD-03/TEX-03: nome vazio ou só com espaços é recusado` |
-| MD-03 / SAL-05, SAL-06 | `uk_sala_nome` (`lower(nome)`) | `MD-03/SAL-06: nome de sala repetido com outra caixa é recusado` |
-| MD-03 / SAL-06 | `ck_sala_nome_sem_espacos` (D9) | `MD-03/SAL-06: nome de sala com espaços nas pontas é recusado` (casos: espaço no início e no fim) |
-| MD-03 / TEX-02 | `ck_tipo_exame_duracao` | `MD-03/TEX-02: duração zero ou negativa é recusada` |
-| MD-03 / status | `ck_agendamento_status` | `MD-03: status fora dos quatro permitidos é recusado` |
-| MD-03 / ST-08, ST-09 | `ck_agendamento_motivo` | `MD-03/ST-08: CANCELADO sem motivo (ou só espaços) é recusado`, `MD-03/ST-09: motivo fora de CANCELADO é recusado` |
-| MD-03 / intervalo | `ck_agendamento_intervalo` | `MD-03: fim antes ou igual ao início é recusado` (dois casos: antes e igual) |
-| MD-04 / AG-02 | `ex_agendamento_sala` | `MD-04/AG-02: sobreposição na mesma sala é recusada` |
-| MD-04 / AG-03 | `tsrange(..., '[)')` | `MD-04/AG-03: horários que se encostam são aceitos` |
-| MD-04 / AG-04, ST-13 | `WHERE status <> 'CANCELADO'` | `MD-04/AG-04: cancelado não ocupa a sala`, `MD-04/ST-13: cancelar libera o horário` |
-| MD-04 / AG-05, AG-06 | `ex_agendamento_paciente` | `MD-04/AG-05: paciente em dois exames sobrepostos é recusado`, `MD-04/AG-06: cancelado não ocupa o paciente` |
-| MD-04 / AG-12 | Constraints EXCLUDE (D4) | `MD-04/AG-12: duas gravações simultâneas sobrepostas, só uma é aceita` (duas conexões com transações próprias; a B numa thread separada; A8) |
-| MD-05 | Coluna `fim` (D5) | `MD-05: mudar a duração do tipo não altera o fim de agendamentos existentes` |
-| MD-06 | Coluna `versao` (D6) | Nesta etapa: `MD-06: coluna versao existe, é NOT NULL e começa em 0`. Recusa da segunda alteração: teste na Spec 04, com `@Version` (R2). |
-| MD-07 | `idx_agendamento_inicio` | `MD-07: índice por início existe` (consulta a `pg_indexes`). Ver R4. |
-| MD-08 / SEED-01 | V2 | `SEED-01: banco vazio recebe 4 pacientes, 4 salas, 3 tipos e 4 agendamentos com os ids e valores do PDF` |
-| MD-08 / SEED-02 | `setval` na V2 | `SEED-02: próximos ids são 5, 5, 4 e 5` |
+| MD-01 | `application.yml` (`ddl-auto: validate`, `flyway.locations`) + V1 | `MD-01: banco vazio é criado só pelas migrations (V1 e V2 aplicadas com sucesso)` (`MigrationsTest`) |
+| MD-02 | Tipos da V1 (D2) | `MD-02: o contexto sobe com ddl-auto=validate...` (`AgendaExamesApplicationTests`; A1) |
+| MD-03 / PAC-02 | `ck_paciente_cpf_formato`, `VARCHAR(11)` | `MD-03/PAC-02: CPF com máscara não cabe na coluna de 11 caracteres`, `MD-03/PAC-02: CPF com 11 caracteres que não são todos dígitos é recusado` (`ConstraintsTest`) |
+| MD-03 / PAC-07 | `uk_paciente_cpf` | `MD-03/PAC-07: CPF repetido é recusado` (`ConstraintsTest`) |
+| MD-03 / PAC-08, SAL-04, TEX-03 | `ck_paciente_nome`, `ck_sala_nome`, `ck_tipo_exame_nome`, `NOT NULL` | `MD-03/PAC-08: nome de paciente só com espaços...`, `MD-03/SAL-04: nome de sala vazio...` e `...só com espaços...`, `MD-03/TEX-03: nome de tipo de exame vazio...` e `...só com espaços...` (`ConstraintsTest`). `NOT NULL` sem caso próprio |
+| MD-03 / SAL-02 | `ativa BOOLEAN NOT NULL DEFAULT true` | `MD-03/SAL-02: sala gravada sem informar 'ativa' nasce ativa` (`ConstraintsTest`). Não é uma recusa: confere o valor padrão da coluna |
+| MD-03 / SAL-05, SAL-06 | `uk_sala_nome` (`lower(nome)`) | `MD-03/SAL-06: nome de sala repetido com outra caixa é recusado` (`ConstraintsTest`) |
+| MD-03 / SAL-06 | `ck_sala_nome_sem_espacos` (D9) | `MD-03/SAL-06: nome de sala com espaço no início...` e `...no fim é recusado` (`ConstraintsTest`) |
+| MD-03 / TEX-02 | `ck_tipo_exame_duracao` | `MD-03/TEX-02: duração zero é recusada`, `MD-03/TEX-02: duração negativa é recusada` (`ConstraintsTest`) |
+| MD-03 / status | `ck_agendamento_status` | `MD-03: status fora dos quatro permitidos é recusado` (`ConstraintsTest`) |
+| MD-03 / ST-08, ST-09 | `ck_agendamento_motivo` | `MD-03/ST-08: CANCELADO sem motivo...` e `...com motivo só de espaços...`, `MD-03/ST-09: motivo em agendamento que não está CANCELADO é recusado` (`ConstraintsTest`) |
+| MD-03 / intervalo | `ck_agendamento_intervalo` | `MD-03: fim antes do início é recusado`, `MD-03: fim igual ao início é recusado` (`ConstraintsTest`) |
+| MD-04 / AG-02 | `ex_agendamento_sala` | `MD-04/AG-02: sobreposição na mesma sala é recusada` (`AgendamentoNoBancoTest`) |
+| MD-04 / AG-03 | `tsrange(..., '[)')` | `MD-04/AG-03: terminar quando o outro começa...`, `...começar quando o outro termina...`, `...o paciente pode começar um exame quando o anterior termina, em outra sala` (`AgendamentoNoBancoTest`) |
+| MD-04 / AG-04, ST-13 | `WHERE status <> 'CANCELADO'` | `MD-04/AG-04: agendamento cancelado não ocupa a sala`, `MD-04/ST-13: cancelar libera o horário` (`AgendamentoNoBancoTest`) |
+| MD-04 / AG-05, AG-06 | `ex_agendamento_paciente` | `MD-04/AG-05: paciente em dois exames sobrepostos, em salas diferentes, é recusado`, `MD-04/AG-06: agendamento cancelado não ocupa o paciente` (`AgendamentoNoBancoTest`) |
+| MD-04 / AG-12 | Constraints EXCLUDE (D4) | `MD-04/AG-12: duas gravações simultâneas sobrepostas na mesma sala: só a primeira é aceita` (`CorridaEntreGravacoesTest`; A8) |
+| MD-05 | Coluna `fim` (D5) | `MD-05: mudar a duração do tipo de exame não altera o fim de agendamentos existentes` (`AgendamentoNoBancoTest`) |
+| MD-06 | Coluna `versao` (D6) | `MD-06: coluna versao existe, é NOT NULL e começa em 0` (`MigrationsTest`). Recusa da segunda alteração: `MudancaDeStatusBancoTest` (A2) |
+| MD-07 | `idx_agendamento_inicio` | `MD-07: índice por início existe (idx_agendamento_inicio)` (`MigrationsTest`). Ver R4. |
+| MD-08 / SEED-01 | V2 | `SEED-01: banco vazio recebe os 4 pacientes...`, `...as 4 salas e os 3 tipos de exame...`, `...os 4 agendamentos do PDF, com os mesmos ids e valores` (`MassaInicialTest`) |
+| MD-08 / SEED-02 | `setval` na V2 | `SEED-02: depois da massa, os próximos ids são 5 (paciente), 5 (sala), 4 (tipo de exame) e 5 (agendamento)` (`MassaInicialTest`; A9) |
 | MD-08 / SEED-03 | V2 aplicada sobre a V1 | Coberto por `SEED-01`: se a massa violasse uma constraint, a migration falharia antes do teste |
-| MD-08 / SEED-04 | `flyway.locations` | `SEED-04: sem db/seed, sobe com tabelas vazias` (Flyway via API só com `db/migration`, no banco `agenda_teste_massa`; ver D7.4) |
+| MD-08 / SEED-04 | `flyway.locations` | `SEED-04: sem a pasta db/seed, as migrations criam as quatro tabelas vazias` (`MassaInicialTest`; D7.4) |
 
 ## Riscos e dúvidas
 
@@ -141,7 +142,7 @@ A coluna "Teste" traz os nomes dos testes JUnit da D7, que estão **adiados** (R
 - **R11. Isolamento do AG-12 (D7.2).** É o único teste que confirma transações. Se o `@AfterEach` falhar ou for esquecido, os testes seguintes da mesma execução veem dados extras. A próxima execução se recupera sozinha por causa do `clean`.
 - **R12. Porta 5433 repetida em quatro lugares.** Ela aparece no `docker-compose.yml`, no `application.yml`, no `application-test.yml` e na constante do `MassaInicialTest`. Se a porta mudar, muda nos quatro; esquecer um deles faz os testes ou a aplicação falharem ao conectar.
 - **R14. Sequências e o SEED-02** (achado do revisor na T2.3). Um `rollback` não devolve os ids gastos de uma sequência: os testes que gravam e desfazem no `agenda_teste` (MD-06, os de intervalo, AG-03 etc.) adiantam a sequência, e o quanto depende da ordem das classes. Um SEED-02 que espere o id 5 no `agenda_teste` compartilhado seria frágil. A T2.4 decide como testá-lo sem depender dessa ordem. **Resolvido (A9).**
-- **R13. Testes JUnit do schema adiados (decisão de prazo, 05/12/2026).** A D7 continua sendo o desenho aprovado, mas a implementação fica para depois do obrigatório, como diferencial (T2; ordem final no CLAUDE.md). Até lá, o `scripts/testar-banco.sh` **passa a ser commitado**, e a situação de cada critério é esta:
+- **R13. Testes JUnit do schema adiados (decisão de prazo, 05/12/2026). Encerrado na T2.5 (06/12/2026):** os testes do pacote `schema` cobrem os 36 casos do script, que foi apagado; a coluna "Teste" da rastreabilidade traz cada um. O texto abaixo é o registro de como estava. A D7 continua sendo o desenho aprovado, mas a implementação fica para depois do obrigatório, como diferencial (T2; ordem final no CLAUDE.md). Até lá, o `scripts/testar-banco.sh` **passa a ser commitado**, e a situação de cada critério é esta:
   - **Verificado pelo script.** Ele roda à mão, fora do `./mvnw test`, e não usa `@DisplayName` com ID (§3). Aplica a V1 e a V2 com `psql`, não pelo Flyway.
     - MD-03: um caso de recusa para cada constraint `ck_`/`uk_` da rastreabilidade, inclusive fim igual ao início, duração negativa e nome vazio de sala e de tipo de exame. As restrições `NOT NULL` não têm caso próprio.
     - MD-04: AG-02 a AG-06, ST-13 e AG-12 (concorrência, com duas sessões).

@@ -54,7 +54,7 @@ jobs:
           java-version: '21'
           cache: maven
 
-      # A criação dos bancos de teste e o testar-banco.sh precisam do cliente psql. O runner Ubuntu já o traz; se não trouxer, instala (risco CR3).
+      # A criação dos bancos de teste precisa do cliente psql. O runner Ubuntu já o traz; se não trouxer, instala (risco CR3).
       - name: Garantir o cliente psql
         run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
 
@@ -69,14 +69,6 @@ jobs:
       - name: Testes JUnit (./mvnw test)
         working-directory: backend
         run: ./mvnw -B test
-
-      # Regras garantidas pelo banco (constraints, concorrência AG-12, massa inicial).
-      # Localmente o script usa "docker exec"; aqui ele fala com o serviço pela porta 5433.
-      - name: Regras do banco (scripts/testar-banco.sh)
-        env:
-          PSQL_BASE: psql -h localhost -p 5433 -U agenda
-          PGPASSWORD: agenda
-        run: ./scripts/testar-banco.sh
 
       # Se algum passo acima falhar, publica os relatórios do Surefire para baixar e ler o erro de cada teste.
       - name: Publicar relatórios do Surefire

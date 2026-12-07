@@ -39,7 +39,7 @@ class MassaInicialTest {
     /**
      * Roda uma consulta que devolve um texto só. As consultas abaixo usam concat_ws, que junta os campos de uma
      * linha com "|", e string_agg, que junta as linhas com ";", em ordem de id: "campo|campo;campo|campo".
-     * NULL vira o texto "NULL", para aparecer na comparação. São as mesmas consultas do scripts/testar-banco.sh.
+     * NULL vira o texto "NULL", para aparecer na comparação.
      */
     private String texto(String consulta) {
         return jdbc.queryForObject(consulta, String.class);
