@@ -34,8 +34,8 @@ Versão curta, por prazo de entrega (plano, R13; `docs/USO-DE-IA.md`, D-006). Os
     - [x] **T2.3 - Constraints de exclusão, corrida e fim gravado (MD-04, MD-05)**
       - AG-02 a AG-06, ST-13 em SQL puro; AG-12 com duas conexões, a B numa thread separada e espera com limite (A8); MD-05.
       - Commit: `test: constraints de exclusão, corrida entre gravações e fim gravado (MD-04, MD-05)`
-    - [ ] **T2.4 - Massa inicial e banco sem massa (SEED-01 a SEED-04)**
-      - SEED-01 campo a campo contra o PDF; SEED-02 próximos ids; SEED-04 em `agenda_teste_sem_seed` pela API do Flyway (D7.4).
+    - [x] **T2.4 - Massa inicial e banco sem massa (SEED-01 a SEED-04)**
+      - SEED-01 campo a campo contra o PDF; SEED-02 próximos ids; SEED-04 sem a pasta `db/seed`. Os três em `agenda_teste_massa`, recriado a cada teste pela API do Flyway (D7.4, A9).
       - Commit: `test: massa inicial e banco sem massa (SEED-01 a SEED-04)`
     - [ ] **T2.5 - Troca do script pelos testes JUnit**
       - Apagar `scripts/testar-banco.sh`; tirar os passos dele do `ci.yml`; atualizar a coluna "Teste" da rastreabilidade do plano (A7); atualizar README (rodar os testes, "Exceção registrada", tabela de resultados, "com mais tempo"), `CLAUDE.md` (comandos), R13 deste plano e CR5 de `docs/ci/plan.md`.

@@ -59,13 +59,13 @@ Na raiz do projeto, com o banco no ar (`docker compose up -d`):
 ./scripts/testar-banco.sh     # regras garantidas pelo banco
 ```
 
-Os testes do schema (pacote `schema`) usam o banco `agenda_teste`, que o Docker cria na primeira vez que sobe o volume. Se os testes falharem com `database "agenda_teste" does not exist`, o volume é anterior a esse banco: rode `docker compose down -v && docker compose up -d` uma vez (apaga o banco de desenvolvimento; o Flyway recria a massa inicial no próximo start).
+Os testes do schema (pacote `schema`) usam os bancos `agenda_teste` e `agenda_teste_massa`, que o Docker cria na primeira vez que sobe o volume. Se os testes falharem com `database "agenda_teste" does not exist` (ou `agenda_teste_massa`), o volume é anterior a esses bancos: rode `docker compose down -v && docker compose up -d` uma vez (apaga o banco de desenvolvimento; o Flyway recria a massa inicial no próximo start).
 
 ### O que os testes cobrem
 
 - **Regras de negócio:** cada critério de aceite das specs 01 a 05 tem teste com o ID no `@DisplayName` (ex.: `AG-03: ...`). Domínio com JUnit puro; services com Mockito e `Clock` fixo; controllers com `@WebMvcTest`, conferindo o status HTTP e o `ProblemDetail` de cada erro.
 - **Banco real:** o `validate` do schema, as consultas, as constraints de exclusão, a trava otimista e a agenda do dia rodam contra o PostgreSQL (`@SpringBootTest`/`@DataJpaTest`). Os testes que gravam desfazem o que gravam e devolvem as sequências ao maior id.
-- **Os testes de banco partem da massa inicial** e usam o banco de desenvolvimento, exceto os do pacote `schema`, que usam o `agenda_teste` e o recriam pelas migrations a cada execução. Se você cadastrou algo à mão (inclusive pelos exemplos de `curl` abaixo), recrie o banco antes de rodar os testes: `docker compose down -v && docker compose up -d`.
+- **Os testes de banco partem da massa inicial** e usam o banco de desenvolvimento, exceto os do pacote `schema`, que usam o `agenda_teste` e o `agenda_teste_massa` e os recriam pelas migrations. Se você cadastrou algo à mão (inclusive pelos exemplos de `curl` abaixo), recrie o banco antes de rodar os testes: `docker compose down -v && docker compose up -d`.
 - **Enunciado:** `RotasDoEnunciadoTest` confere que as rotas expostas são exatamente as do PDF; `CenariosDoEnunciadoTest` roda os 12 cenários do JSON do PDF contra a aplicação inteira, cada um partindo da massa inicial. Se o banco não estiver só com a massa, ele para com uma mensagem dizendo isso.
 - **CI:** o GitHub Actions roda `./mvnw test`, o `scripts/testar-banco.sh` e o `scripts/verificar-requisitos.sh` (requisitos técnicos do PDF que nenhum teste JUnit pega) em todo pull request.
 

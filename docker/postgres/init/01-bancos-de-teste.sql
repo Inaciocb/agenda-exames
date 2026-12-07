@@ -6,5 +6,5 @@
 -- Recriado pelas migrations V1 e V2 a cada execução dos testes (D7.2).
 CREATE DATABASE agenda_teste;
 
--- Só para o SEED-04: recebe a V1 sem a massa inicial (D7.4).
-CREATE DATABASE agenda_teste_sem_seed;
+-- Só para os testes da massa inicial (SEED-01 a SEED-04): recriado a cada teste, com ou sem a massa (D7.4, A9).
+CREATE DATABASE agenda_teste_massa;

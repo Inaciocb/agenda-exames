@@ -20,7 +20,7 @@ services:
     volumes:
       # Na imagem 17 os dados ficam em /var/lib/postgresql/data.
       - agenda-db-data:/var/lib/postgresql/data
-      # Scripts rodados só na criação do volume: criam agenda_teste e agenda_teste_sem_seed (plano 00, D7.1).
+      # Scripts rodados só na criação do volume: criam agenda_teste e agenda_teste_massa (plano 00, D7.1).
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U agenda -d agenda_exames"]
